@@ -5,6 +5,7 @@ from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, ContextTypes, filters
 )
+from database import init_db, save_user
 
 keyboard = [
     ["🎌 Аниме", "🎬 Фильмы"],
@@ -58,7 +59,16 @@ async def api_request(query, variables=None):
             raise RuntimeError(str(result["errors"]))
         return result["data"]
 
+async def post_init(application: Application):
+    await init_db()
+    print("База данных SQLite готова!")
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if user:
+        await save_user(user.id, user.username)
+
     await update.message.reply_text(
         "🌌 Добро пожаловать в LUXVERSE!\n\nТвоя вселенная историй.\nВыбирай раздел:",
         reply_markup=menu
@@ -228,7 +238,7 @@ def main():
         print("Ошибка: не найден BOT_TOKEN")
         return
 
-    app = Application.builder().token(token).build()
+    app = Application.builder().token(token).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(anime_callback, pattern=r"^anime_"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_menu))
