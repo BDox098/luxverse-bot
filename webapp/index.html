@@ -48,6 +48,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <a class="watch-link" id="whereToWatch" href="https://www.justwatch.com/ru" target="_blank" rel="noopener noreferrer">Найти легальный просмотр в России ↗</a>
 <p class="detail-description" id="detailDescription"></p>
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
+<button id="aniPmSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0;background:linear-gradient(135deg,#6654bd,#9a5dc9)">▶ Найти серии и смотреть</button>
 <button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
 <button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
 <div id="archiveResults" style="margin-top:12px"></div>
@@ -106,6 +107,7 @@ async function showDetails(item,kind){
  const descriptionEl=document.getElementById('detailDescription');
  const toggle=document.getElementById('descriptionToggle');
  document.getElementById('archiveResults').innerHTML='';
+ document.getElementById('aniPmSearchBtn').style.display=kind==='anime'?'inline-flex':'none';
  descriptionEl.classList.remove('expanded');
  toggle.style.display='none';
  toggle.textContent='Показать полностью';
@@ -141,7 +143,7 @@ async function loadAnime(search){
   if(data.errors) throw new Error('AniList вернул ошибку запроса');
   const media=data&&data.data&&data.data.Page&&data.data.Page.media;
   if(!Array.isArray(media)) throw new Error('Некорректный ответ каталога');
-  render(media.map(function(a){return {title:(a.title&&(a.title.native||a.title.romaji||a.title.english))||'Без названия',watchTitle:(a.title&&(a.title.romaji||a.title.english||a.title.native))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
+  render(media.map(function(a){return {id:a.id,title:(a.title&&(a.title.native||a.title.romaji||a.title.english))||'Без названия',watchTitle:(a.title&&(a.title.romaji||a.title.english||a.title.native))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
  }catch(e){
   const message=e&&e.name==='AbortError'?'Сервер каталога не ответил за 20 секунд.':(e&&e.message)||'неизвестная ошибка';
   catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось загрузить каталог: '+String(message).replace(/[&<>]/g,'')+'. Проверь интернет и попробуй ещё раз.</div>';
@@ -153,6 +155,76 @@ async function loadMovies(search){
  try{const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:search,language:'ru',uselang:'ru',type:'item',limit:'24',format:'json',origin:'*'});const res=await fetch(u);const data=await res.json();const items=(data.search||[]).filter(function(x){return /фильм|кинофильм|телефильм/i.test(x.description||'')}).map(function(x){return {title:x.label,watchTitle:x.label,description:x.description,image:'',genres:[],year:'',format:'',score:null}});render(items,'movie')}
  catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось выполнить поиск фильмов.</div>'}
 }
+
+
+async function searchAniPmEpisodes(){
+ const out=document.getElementById('archiveResults');
+ const item=activeDetailItem;
+ if(!item||!item.id){out.textContent='Не удалось определить ID аниме.';return;}
+ out.textContent='Проверяем доступные серии…';
+ try{
+  const response=await fetch('https://ani.pm/api/partner/v1/series/'+encodeURIComponent(item.id)+'?adult=0',{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const payload=await response.json();
+  const series=payload.data||payload;
+  if(series.adult===true){out.textContent='Этот материал недоступен в LUXVERSE.';return;}
+  const episodes=Array.isArray(series.episodeList)?series.episodeList:[];
+  if(!episodes.length){out.textContent='У этого аниме пока нет доступных серий у источника.';return;}
+  out.replaceChildren();
+  const heading=document.createElement('p');heading.className='sub';
+  heading.textContent='Доступные серии · источник ani.pm · контент 18+ скрыт';
+  out.appendChild(heading);
+  episodes.filter(function(ep){return ep&&ep.number>0;}).forEach(function(ep){
+   const row=document.createElement('div');
+   row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px;margin:7px 0;background:#ffffff0a;border:1px solid #ffffff14;border-radius:12px';
+   const label=document.createElement('div');
+   label.style.fontWeight='700';
+   label.textContent='Серия '+ep.number+(ep.title?' — '+ep.title:'');
+   row.appendChild(label);
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:6px;flex-shrink:0';
+   ['sub','dub'].forEach(function(lang){
+    if(!ep.available||!ep.available[lang]||!ep.embed||!ep.embed[lang])return;
+    const url=new URL(ep.embed[lang]);
+    if(url.origin!=='https://ani.pm')return;
+    url.searchParams.set('adult','0');
+    url.searchParams.set('autoplay','0');
+    url.searchParams.set('episodes','1');
+    url.searchParams.set('color','39d0d8');
+    const btn=document.createElement('button');btn.type='button';
+    btn.textContent=lang==='sub'?'Суб':'Дуб';
+    btn.style.cssText='padding:8px 10px;font-size:13px';
+    btn.addEventListener('click',function(){playAniPmEpisode((series.title||item.title)+' · серия '+ep.number,url.href);});
+    actions.appendChild(btn);
+   });
+   if(!actions.children.length){
+    const unavailable=document.createElement('span');unavailable.className='sub';unavailable.textContent='Нет доступной дорожки';
+    actions.appendChild(unavailable);
+   }
+   row.appendChild(actions);out.appendChild(row);
+  });
+  const note=document.createElement('p');note.className='sub';
+  note.textContent='Плеер и видео предоставляются ani.pm. Доступность серий зависит от каталога источника.';
+  out.appendChild(note);
+ }catch(e){
+  out.textContent='Не удалось получить список серий: '+String(e.message||'ошибка сети')+'. Попробуй позже.';
+ }
+}
+function playAniPmEpisode(title,embedUrl){
+ document.getElementById('nowTitle').textContent=title;
+ player.classList.add('active');
+ video.pause();video.style.display='none';
+ const old=document.getElementById('peerTubeFrame');if(old)old.remove();
+ const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
+ const frame=document.createElement('iframe');
+ frame.id='aniPmFrame';frame.src=embedUrl;frame.title=title;
+ frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media; screen-wake-lock';
+ frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000';
+ video.insertAdjacentElement('afterend',frame);
+ player.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('aniPmSearchBtn').addEventListener('click',searchAniPmEpisodes);
 
 async function searchArchiveVideos(title){
  const out=document.getElementById('archiveResults');
@@ -261,6 +333,8 @@ async function searchPeerTubeVideos(title){
  }
 }
 function playPeerTubeVideo(title,embedUrl){
+ const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
+ video.style.display='none';
  document.getElementById('nowTitle').textContent=title;
  player.classList.add('active');
  video.pause();
@@ -289,8 +363,8 @@ document.getElementById('archiveSearchBtn').addEventListener('click',function(){
 function searchCatalog(){const q=document.getElementById('search').value.trim();if(currentKind==='anime')loadAnime(q);else loadMovies(q)}
 document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){document.querySelectorAll('.category').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentKind=b.dataset.kind;searchCatalog()}});
 loadAnime();
-function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
-document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();player.classList.remove('active')};
+function playTitle(title,url){const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();video.style.display='block';document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();player.classList.remove('active')};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
