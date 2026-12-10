@@ -66,7 +66,7 @@ document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){
 loadAnime();
 function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
-document.getElementById('demoPlay').onclick=()=>{playTitle('Big Buck Bunny — тестовое видео','https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4');document.querySelector('.player-note').textContent='Тестовое видео Blender Foundation. Лицензия CC BY 3.0; авторство: © copyright 2008, Blender Foundation / www.bigbuckbunny.org. Источник: peach.blender.org.';};
+document.getElementById('demoPlay').onclick=async()=>{playTitle('Тестовое видео — цветы','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4');document.querySelector('.player-note').textContent='Тестовый ролик MDN, лицензия CC0. Если воспроизведение не началось автоматически, нажми ▶ на самом видео.';try{await video.play()}catch(e){document.querySelector('.player-note').textContent='Нажми ▶ внутри плеера. Если снова не запускается, сообщи об этом.';}};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 </script>
