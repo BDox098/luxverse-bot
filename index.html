@@ -26,7 +26,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <section class="player-wrap" id="player">
 <div class="player-head"><div><h2 id="nowTitle">Плеер LUXVERSE</h2><div class="sub">Воспроизведение внутри приложения</div></div><button id="closePlayer">Закрыть</button></div>
 <video id="video" controls playsinline preload="metadata"></video>
-<p class="player-note">Плеер воспроизводит видео по прямой ссылке, на которую у тебя есть права. Каталог пока демонстрационный — источники контента и подключение к боту добавим отдельно.</p>
+<p class="player-note">Видео запускается прямо в LUXVERSE. Сейчас подключён поиск открытых материалов Internet Archive с явно указанной лицензией.</p>
 </section>
 <section id="adminPanel" style="display:none;margin:0 0 24px;background:#131727;border:1px solid #8b5cf655;border-radius:16px;padding:16px">
 <div class="player-head"><div><h2 style="margin:0">⚙ Админ-панель LUXVERSE</h2><div class="sub">Управление каталогом</div></div><button id="adminClose" type="button">Закрыть</button></div>
@@ -48,6 +48,8 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <a class="watch-link" id="whereToWatch" href="https://www.justwatch.com/ru" target="_blank" rel="noopener noreferrer">Найти легальный просмотр в России ↗</a>
 <p class="detail-description" id="detailDescription"></p>
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
+<button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
+<div id="archiveResults" style="margin-top:12px"></div>
 </div>
 </div>
 </section>
@@ -100,6 +102,7 @@ async function showDetails(item,kind){
  genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
  const descriptionEl=document.getElementById('detailDescription');
  const toggle=document.getElementById('descriptionToggle');
+ document.getElementById('archiveResults').innerHTML='';
  descriptionEl.classList.remove('expanded');
  toggle.style.display='none';
  toggle.textContent='Показать полностью';
@@ -147,6 +150,65 @@ async function loadMovies(search){
  try{const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:search,language:'ru',uselang:'ru',type:'item',limit:'24',format:'json',origin:'*'});const res=await fetch(u);const data=await res.json();const items=(data.search||[]).filter(function(x){return /фильм|кинофильм|телефильм/i.test(x.description||'')}).map(function(x){return {title:x.label,watchTitle:x.label,description:x.description,image:'',genres:[],year:'',format:'',score:null}});render(items,'movie')}
  catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось выполнить поиск фильмов.</div>'}
 }
+
+async function searchArchiveVideos(title){
+ const out=document.getElementById('archiveResults');
+ out.textContent='Ищем доступные для встраивания видео…';
+ try{
+  const safeTitle=String(title||'').replace(/["\\\\]/g,' ').trim();
+  if(!safeTitle){out.textContent='Не удалось определить название.';return;}
+  const query='mediatype:movies AND title:("'+safeTitle+'")';
+  const params=new URLSearchParams({q:query,'fl[]':'identifier,title,year',rows:'10',page:'1',output:'json'});
+  const response=await fetch('https://archive.org/advancedsearch.php?'+params.toString());
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const searchData=await response.json();
+  const docs=(searchData.response&&searchData.response.docs)||[];
+  const checked=await Promise.all(docs.slice(0,10).map(async function(doc){
+   try{
+    const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(doc.identifier));
+    if(!r.ok)return null;
+    const record=await r.json();
+    const meta=record.metadata||{};
+    const license=String(meta.licenseurl||'');
+    const rights=String(meta.rights||'');
+    const lower=license.toLowerCase();
+    const permitted=/creativecommons\\.org\\/licenses\\/(by|by-sa)\\//.test(lower)||
+      /creativecommons\\.org\\/publicdomain\\/(zero|mark)\\//.test(lower)||
+      /public domain/i.test(rights);
+    if(!permitted)return null;
+    const files=(record.files||[]).filter(function(f){
+      return f.name&&/\\.mp4$/i.test(f.name)&&!/^(__|_)/.test(f.name)&&Number(f.size||0)>0;
+    }).sort(function(x,y){return Number(y.size||0)-Number(x.size||0)});
+    if(!files.length)return null;
+    return {title:String(meta.title||doc.title||doc.identifier),year:meta.year||doc.year||'',license:license||rights||'Public Domain',url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+encodeURIComponent(files[0].name)};
+   }catch(e){return null;}
+  }));
+  const matches=checked.filter(Boolean);
+  if(!matches.length){out.textContent='Подходящих видео с подтверждённой открытой лицензией и MP4-файлом не найдено. Попробуй другое название.';return;}
+  out.replaceChildren();
+  const heading=document.createElement('p');heading.className='sub';heading.textContent='Найденные открытые материалы Internet Archive:';
+  out.appendChild(heading);
+  matches.forEach(function(item){
+   const row=document.createElement('div');
+   row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin:8px 0;background:#ffffff0a;border:1px solid #ffffff14;border-radius:12px';
+   const info=document.createElement('div');
+   const name=document.createElement('div');name.style.fontWeight='700';name.textContent=item.title+(item.year?' ('+item.year+')':'');
+   const lic=document.createElement('div');lic.className='sub';lic.textContent='Лицензия: '+item.license;
+   info.append(name,lic);
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Смотреть';btn.style.flexShrink='0';
+   btn.addEventListener('click',function(){playTitle(item.title,item.url);});
+   row.append(info,btn);out.appendChild(row);
+  });
+  const note=document.createElement('p');note.className='sub';note.textContent='Источник: Internet Archive. Перед повторным использованием проверь условия конкретной лицензии.';
+  out.appendChild(note);
+ }catch(e){
+  out.textContent='Не удалось связаться с Internet Archive: '+String(e.message||'ошибка сети')+'. Попробуй ещё раз позже.';
+ }
+}
+document.getElementById('archiveSearchBtn').addEventListener('click',function(){
+ searchArchiveVideos(document.getElementById('detailTitle').textContent);
+});
+
 function searchCatalog(){const q=document.getElementById('search').value.trim();if(currentKind==='anime')loadAnime(q);else loadMovies(q)}
 document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){document.querySelectorAll('.category').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentKind=b.dataset.kind;searchCatalog()}});
 loadAnime();
