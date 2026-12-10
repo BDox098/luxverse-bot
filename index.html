@@ -90,19 +90,22 @@ function render(items,kind){
 }
 async function loadAnime(search){
  catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Загружаем аниме…</div>';
- const query='query($search:String){Page(page:1,perPage:24){media(type:ANIME,sort:POPULARITY_DESC,search:$search){id title{romaji native english} description(asHtml:false) coverImage{large} genres averageScore seasonYear episodes format}}}}';
+ const query='query($search:String){Page(page:1,perPage:24){media(type:ANIME,sort:POPULARITY_DESC,search:$search){id title{romaji native english} description(asHtml:false) coverImage{large} genres averageScore seasonYear episodes format}}}';
  const controller=new AbortController();
- const timer=setTimeout(()=>controller.abort(),15000);
+ const timer=setTimeout(()=>controller.abort(),20000);
  try{
-  const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:query,variables:{search:search||null}}),signal:controller.signal});
+  const params=new URLSearchParams({query:query,variables:JSON.stringify({search:search||null})});
+  const res=await fetch('https://graphql.anilist.co?'+params.toString(),{method:'GET',signal:controller.signal});
   if(!res.ok) throw new Error('HTTP '+res.status);
   const data=await res.json();
-  if(data.errors) throw new Error('AniList API error');
+  if(data.errors) throw new Error('AniList вернул ошибку запроса');
   const media=data&&data.data&&data.data.Page&&data.data.Page.media;
-  if(!Array.isArray(media)) throw new Error('Invalid catalog response');
-  render(media.map(function(a){return {title:(a.title&&(a.title.english||a.title.romaji))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
- }catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Каталог не ответил за 15 секунд. Проверь интернет и нажми «Аниме» ещё раз.</div>'}
- finally{clearTimeout(timer)}
+  if(!Array.isArray(media)) throw new Error('Некорректный ответ каталога');
+  render(media.map(function(a){return {title:(a.title&&(a.title.native||a.title.romaji||a.title.english))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
+ }catch(e){
+  const message=e&&e.name==='AbortError'?'Сервер каталога не ответил за 20 секунд.':(e&&e.message)||'неизвестная ошибка';
+  catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось загрузить каталог: '+String(message).replace(/[&<>]/g,'')+'. Проверь интернет и попробуй ещё раз.</div>';
+ }finally{clearTimeout(timer)}
 }
 async function loadMovies(search){
  if(!search){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Введи название фильма в поиске выше.</div>';return}
