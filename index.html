@@ -158,7 +158,8 @@ async function searchArchiveVideos(title){
   const safeTitle=String(title||'').replace(/["\\]/g,' ').trim();
   if(!safeTitle){out.textContent='Не удалось определить название.';return;}
   const query='mediatype:movies AND title:("'+safeTitle+'")';
-  const params=new URLSearchParams({q:query,'fl[]':'identifier,title,year',rows:'10',page:'1',output:'json'});
+  const params=new URLSearchParams({q:query,rows:'10',page:'1',output:'json'});
+  params.append('fl[]','identifier');params.append('fl[]','title');params.append('fl[]','year');
   const response=await fetch('https://archive.org/advancedsearch.php?'+params.toString());
   if(!response.ok)throw new Error('HTTP '+response.status);
   const searchData=await response.json();
