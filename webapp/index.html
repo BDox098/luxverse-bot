@@ -13,6 +13,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 main{max-width:1100px;margin:auto;padding:28px 18px 60px}.hero{padding:10px 0 25px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:2px}.hero h1{font-size:clamp(28px,6vw,48px);line-height:1.08;margin:10px 0}.hero p{color:var(--muted);max-width:600px;margin:0}
 .search{display:flex;gap:10px;margin:22px 0 28px}.search input{min-width:0;flex:1;background:#121626;border:1px solid #2b3048;border-radius:14px;padding:14px 16px;color:white;font:inherit;outline:none}.search input:focus{border-color:var(--accent)}button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(135deg,var(--accent),#5c42c7);color:white;font-weight:700;font:inherit;cursor:pointer}.section-title{font-size:20px;margin:25px 0 14px}.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid #ffffff0d;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.poster{aspect-ratio:2/3;background:linear-gradient(145deg,#222844,#171426);display:grid;place-items:center;color:#a6a8c4;font-size:38px}.tile h3{font-size:14px;margin:10px 11px 3px}.tile p{font-size:12px;color:var(--muted);margin:0 11px 12px}
 .player-wrap{display:none;margin:20px 0;background:#101423;border:1px solid #ffffff12;border-radius:18px;padding:14px}.player-wrap.active{display:block}.player-wrap video{width:100%;max-height:65vh;background:#000;border-radius:12px}.player-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 12px}.player-head h2{margin:0;font-size:18px}.sub{color:var(--muted);font-size:13px}.player-note{color:var(--muted);font-size:13px;margin:10px 0 0}.empty{padding:20px;border:1px dashed #363b56;border-radius:14px;color:var(--muted);text-align:center}
+.detail{display:none;margin:20px 0;background:#131727;border:1px solid #ffffff14;border-radius:18px;padding:16px}.detail.active{display:block}.detail-layout{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:18px;align-items:start}.detail-poster{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:#222844}.detail h2{margin:0 0 8px;font-size:clamp(20px,4vw,28px)}.detail-meta{color:var(--cyan);font-size:13px;margin:0 0 10px}.detail-description{color:#d7daea;white-space:pre-wrap}.genre-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.genre{font-size:12px;background:#ffffff10;border:1px solid #ffffff16;border-radius:20px;padding:5px 9px;color:#dfe1f2}.detail-close{margin-bottom:14px}@media(max-width:520px){.detail-layout{grid-template-columns:105px 1fr;gap:12px}.detail{padding:12px}}
 footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 @media(min-width:700px){.catalog{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 </style>
@@ -41,6 +42,19 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Проверяем запуск каталога…</div></div>
 <script>document.getElementById("catalog").innerHTML='<div class="empty" style="grid-column:1/-1">JavaScript запущен. Подключаем каталог…</div>';</script>
 
+
+<section class="detail" id="detailPanel" aria-live="polite">
+<button class="detail-close" id="detailClose" type="button">← Назад в каталог</button>
+<div class="detail-layout">
+<img class="detail-poster" id="detailPoster" alt="Постер произведения">
+<div>
+<h2 id="detailTitle"></h2>
+<p class="detail-meta" id="detailMeta"></p>
+<div class="genre-list" id="detailGenres"></div>
+<p class="detail-description" id="detailDescription"></p>
+</div>
+</div>
+</section>
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
 <script>
@@ -52,19 +66,28 @@ const video=document.getElementById('video'), player=document.getElementById('pl
 const catalog=document.getElementById('catalog');
 let currentKind='anime';
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function showDetails(item,kind){
+ const panel=document.getElementById('detailPanel');
+ const poster=document.getElementById('detailPoster');
+ if(item.image){poster.src=item.image;poster.style.display='block'}else{poster.removeAttribute('src');poster.style.display='none'}
+ document.getElementById('detailTitle').textContent=item.title||'Без названия';
+ const meta=[kind==='anime'?'Аниме':'Фильм',item.year||'',item.format||'',item.episodes?(item.episodes+' серий'):'',item.score!=null?('Рейтинг AniList: '+(item.score/10).toFixed(1)+'/10'):''].filter(Boolean);
+ document.getElementById('detailMeta').textContent=meta.join(' · ') || 'Дополнительные данные не указаны';
+ const genres=document.getElementById('detailGenres');
+ genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
+ document.getElementById('detailDescription').textContent=item.description||'Описание пока недоступно.';
+ panel.classList.add('active');
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('detailClose').onclick=function(){document.getElementById('detailPanel').classList.remove('active')};
 function render(items,kind){
  if(!items.length){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Ничего не найдено. Попробуй другой запрос.</div>';return}
- catalog.innerHTML=items.map(function(x){return '<article class="tile" data-title="'+esc(x.title)+'" data-desc="'+esc(x.description)+'"><div class="poster">'+(x.image?'<img src="'+esc(x.image)+'" alt="" style="width:100%;height:100%;object-fit:cover">':'✦')+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.description|| (kind==='anime'?'Аниме':'Фильм'))+'</p></article>'}).join('');
- catalog.querySelectorAll('.tile').forEach(function(el){el.onclick=function(){
-  document.getElementById('nowTitle').textContent=el.dataset.title;
-  player.classList.add('active');video.pause();video.removeAttribute('src');video.load();
-  document.querySelector('.player-note').textContent=(el.dataset.desc||'')+' Для просмотра пока не подключён видеопоток. Каталог работает; следующим этапом подключим легальный источник видео.';
-  player.scrollIntoView({behavior:'smooth',block:'start'});
- }});
+ catalog.innerHTML=items.map(function(x,i){return '<article class="tile" data-index="'+i+'"><div class="poster">'+(x.image?'<img src="'+esc(x.image)+'" alt="" style="width:100%;height:100%;object-fit:cover">':'✦')+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.description|| (kind==='anime'?'Аниме':'Фильм'))+'</p></article>'}).join('');
+ catalog.querySelectorAll('.tile').forEach(function(el){el.onclick=function(){showDetails(items[Number(el.dataset.index)],kind)}});
 }
 async function loadAnime(search){
  catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Загружаем аниме…</div>';
- const query='query($search:String){Page(page:1,perPage:24){media(type:ANIME,sort:POPULARITY_DESC,search:$search){id title{romaji english} description(asHtml:false) coverImage{large}}}}';
+ const query='query($search:String){Page(page:1,perPage:24){media(type:ANIME,sort:POPULARITY_DESC,search:$search){id title{romaji english} description(asHtml:false) coverImage{large} genres averageScore seasonYear episodes format}}}}';
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),15000);
  try{
@@ -74,14 +97,14 @@ async function loadAnime(search){
   if(data.errors) throw new Error('AniList API error');
   const media=data&&data.data&&data.data.Page&&data.data.Page.media;
   if(!Array.isArray(media)) throw new Error('Invalid catalog response');
-  render(media.map(function(a){return {title:(a.title&&(a.title.english||a.title.romaji))||'Без названия',description:(a.description||'Аниме').replace(/<[^>]*>/g,'').slice(0,100),image:(a.coverImage&&a.coverImage.large)||''}}),'anime');
+  render(media.map(function(a){return {title:(a.title&&(a.title.english||a.title.romaji))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
  }catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Каталог не ответил за 15 секунд. Проверь интернет и нажми «Аниме» ещё раз.</div>'}
  finally{clearTimeout(timer)}
 }
 async function loadMovies(search){
  if(!search){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Введи название фильма в поиске выше.</div>';return}
  catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Ищем фильмы…</div>';
- try{const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:search,language:'ru',uselang:'ru',type:'item',limit:'24',format:'json',origin:'*'});const res=await fetch(u);const data=await res.json();const items=(data.search||[]).filter(function(x){return /фильм|кинофильм|телефильм/i.test(x.description||'')}).map(function(x){return {title:x.label,description:x.description,image:''}});render(items,'movie')}
+ try{const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:search,language:'ru',uselang:'ru',type:'item',limit:'24',format:'json',origin:'*'});const res=await fetch(u);const data=await res.json();const items=(data.search||[]).filter(function(x){return /фильм|кинофильм|телефильм/i.test(x.description||'')}).map(function(x){return {title:x.label,description:x.description,image:'',genres:[],year:'',format:'',score:null}});render(items,'movie')}
  catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось выполнить поиск фильмов.</div>'}
 }
 function searchCatalog(){const q=document.getElementById('search').value.trim();if(currentKind==='anime')loadAnime(q);else loadMovies(q)}
