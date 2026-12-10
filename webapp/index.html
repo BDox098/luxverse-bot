@@ -80,6 +80,8 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
 <button id="archiveSearchBtn" type="button" class="watch-link" style="display:none">▶ Найти видео для просмотра здесь</button>
 <button id="peerTubeSearchBtn" type="button" class="watch-link" style="display:none">🌐 Искать в PeerTube</button>
+<button id="museAsiaBtn" type="button" class="watch-link" style="display:none">▶ Открыть Muse Asia внутри LUXVERSE</button>
+<div id="museAsiaPlayer" style="display:none;margin-top:12px;background:#080b14;border:1px solid #ffffff18;border-radius:14px;padding:10px"><div class="sub" style="margin-bottom:8px">Официальная лента Muse Asia. Воспроизведение выполняется встроенным плеером YouTube; доступность зависит от региона и настроек конкретного видео.</div><div style="position:relative;width:100%;aspect-ratio:16/9"><iframe id="museAsiaFrame" title="Muse Asia — официальный видеоканал" src="about:blank" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
 <button id="youtubeEmbedBtn" type="button" class="watch-link" style="display:none;border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
 <div id="youtubeSearchBox" style="display:none;margin-top:12px;padding:12px;background:#ffffff09;border:1px solid #ffffff18;border-radius:12px">
  <div style="font-weight:700;margin-bottom:6px">Автопоиск YouTube</div>
@@ -163,6 +165,11 @@ async function showDetails(item,kind){
  const toggle=document.getElementById('descriptionToggle');
  document.getElementById('archiveResults').innerHTML='';
  document.getElementById('peerTubeResults').innerHTML='';
+ const museBtn=document.getElementById('museAsiaBtn');
+ const museBox=document.getElementById('museAsiaPlayer');
+ museBtn.style.display=kind==='anime'?'inline-block':'none';
+ museBox.style.display='none';
+ document.getElementById('museAsiaFrame').src='about:blank';
  descriptionEl.classList.remove('expanded');
  toggle.style.display='none';
  toggle.textContent='Показать полностью';
@@ -481,6 +488,15 @@ async function searchYouTubeVideos(title){
 }
 document.getElementById('youtubeSearchBtn').addEventListener('click',function(){
  searchYouTubeVideos((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent);
+});
+
+document.getElementById('museAsiaBtn').addEventListener('click',function(){
+ const box=document.getElementById('museAsiaPlayer');
+ const frame=document.getElementById('museAsiaFrame');
+ if(box.style.display==='block'){box.style.display='none';frame.src='about:blank';return;}
+ frame.src='https://www.youtube-nocookie.com/embed/videoseries?list=UUGbshtvS9t-8CW11W7TooQg';
+ box.style.display='block';
+ box.scrollIntoView({behavior:'smooth',block:'nearest'});
 });
 
 document.getElementById('peerTubeSearchBtn').addEventListener('click',function(){
