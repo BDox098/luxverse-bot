@@ -436,6 +436,7 @@ async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if section == "🎬 Фильмы":
+        context.user_data["waiting_for_movie_search"] = True
         await show_movies(update)
         return
 
