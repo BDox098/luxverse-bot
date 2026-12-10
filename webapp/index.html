@@ -155,7 +155,7 @@ async function searchArchiveVideos(title){
  const out=document.getElementById('archiveResults');
  out.textContent='Ищем доступные для встраивания видео…';
  try{
-  const safeTitle=String(title||'').replace(/["\\\\]/g,' ').trim();
+  const safeTitle=String(title||'').replace(/["\\]/g,' ').trim();
   if(!safeTitle){out.textContent='Не удалось определить название.';return;}
   const query='mediatype:movies AND title:("'+safeTitle+'")';
   const params=new URLSearchParams({q:query,'fl[]':'identifier,title,year',rows:'10',page:'1',output:'json'});
@@ -172,12 +172,12 @@ async function searchArchiveVideos(title){
     const license=String(meta.licenseurl||'');
     const rights=String(meta.rights||'');
     const lower=license.toLowerCase();
-    const permitted=/creativecommons\\.org\\/licenses\\/(by|by-sa)\\//.test(lower)||
-      /creativecommons\\.org\\/publicdomain\\/(zero|mark)\\//.test(lower)||
+    const permitted=/creativecommons\.org\/licenses\/(by|by-sa)\//.test(lower)||
+      /creativecommons\.org\/publicdomain\/(zero|mark)\//.test(lower)||
       /public domain/i.test(rights);
     if(!permitted)return null;
     const files=(record.files||[]).filter(function(f){
-      return f.name&&/\\.mp4$/i.test(f.name)&&!/^(__|_)/.test(f.name)&&Number(f.size||0)>0;
+      return f.name&&/\.mp4$/i.test(f.name)&&!/^(__|_)/.test(f.name)&&Number(f.size||0)>0;
     }).sort(function(x,y){return Number(y.size||0)-Number(x.size||0)});
     if(!files.length)return null;
     return {title:String(meta.title||doc.title||doc.identifier),year:meta.year||doc.year||'',license:license||rights||'Public Domain',url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+encodeURIComponent(files[0].name)};
