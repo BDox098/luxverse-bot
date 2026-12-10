@@ -75,7 +75,7 @@ function showDetails(item,kind){
  document.getElementById('detailMeta').textContent=meta.join(' · ') || 'Дополнительные данные не указаны';
  const genres=document.getElementById('detailGenres');
  genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
- document.getElementById('detailDescription').textContent=item.description||'Описание пока недоступно.';
+ const description=item.description||'';\n document.getElementById('detailDescription').textContent=description&&/[А-Яа-яЁё]/.test(description)?description:'Описание на русском пока недоступно.';
  panel.classList.add('active');
  panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
