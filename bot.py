@@ -3,14 +3,17 @@ import re
 import html
 from urllib.parse import quote
 import httpx
-from telegram import Update, ReplyKeyboardMarkup, InlineKeyboardMarkup, InlineKeyboardButton
+from telegram import Update, ReplyKeyboardMarkup, InlineKeyboardMarkup, InlineKeyboardButton, KeyboardButton, WebAppInfo
 from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, ContextTypes, filters
 )
 from database import init_db, save_user, add_favorite, get_favorites, add_movie_favorite, get_movie_favorites
 
+WEBAPP_URL = "https://bdox098.github.io/luxverse-bot/"
+
 keyboard = [
+    [KeyboardButton("🌌 Открыть LUXVERSE", web_app=WebAppInfo(url=WEBAPP_URL))],
     ["🎌 Аниме", "🎬 Фильмы"],
     ["📺 Сериалы", "📚 Манга"],
     ["📖 Книги", "🔎 Поиск"],
