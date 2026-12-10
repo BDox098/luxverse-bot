@@ -38,7 +38,8 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 </div></section>
 <h2 class="section-title">Каталог</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
-<div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Загружаем каталог…</div></div>
+<div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Проверяем запуск каталога…</div></div>
+<script>document.getElementById("catalog").innerHTML='<div class="empty" style="grid-column:1/-1">JavaScript запущен. Подключаем каталог…</div>';</script>
 
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
