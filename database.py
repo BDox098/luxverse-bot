@@ -1,4 +1,3 @@
-
 import aiosqlite
 
 DB_NAME = "luxverse.db"
@@ -45,4 +44,18 @@ async def init_db():
             )
         """)
 
+        await db.commit()
+
+
+async def save_user(telegram_id: int, username: str | None):
+    async with aiosqlite.connect(DB_NAME) as db:
+        await db.execute(
+            """
+            INSERT INTO users (telegram_id, username)
+            VALUES (?, ?)
+            ON CONFLICT(telegram_id)
+            DO UPDATE SET username = excluded.username
+            """,
+            (telegram_id, username)
+        )
         await db.commit()
