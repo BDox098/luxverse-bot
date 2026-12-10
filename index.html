@@ -11,7 +11,7 @@
 header{display:flex;align-items:center;justify-content:space-between;padding:18px max(18px,calc((100vw - 1100px)/2));border-bottom:1px solid #ffffff12;position:sticky;top:0;background:#090b14dd;backdrop-filter:blur(16px);z-index:5}
 .logo{font-weight:900;letter-spacing:3px;font-size:20px}.logo span{color:var(--cyan)}.pill{font-size:12px;color:#c7c9dc;background:#ffffff0d;border:1px solid #ffffff12;padding:6px 10px;border-radius:20px}
 main{max-width:1100px;margin:auto;padding:28px 18px 60px}.hero{padding:10px 0 25px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:2px}.hero h1{font-size:clamp(28px,6vw,48px);line-height:1.08;margin:10px 0}.hero p{color:var(--muted);max-width:600px;margin:0}
-.search{display:flex;gap:10px;margin:22px 0 28px}.search input{min-width:0;flex:1;background:#121626;border:1px solid #2b3048;border-radius:14px;padding:14px 16px;color:white;font:inherit;outline:none}.search input:focus{border-color:var(--accent)}button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(135deg,var(--accent),#5c42c7);color:white;font-weight:700;font:inherit;cursor:pointer}.section-title{font-size:20px;margin:25px 0 14px}.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid #ffffff0d;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.poster{aspect-ratio:2/3;background:linear-gradient(145deg,#222844,#171426);display:grid;place-items:center;color:#a6a8c4;font-size:38px}.tile h3{font-size:14px;margin:10px 11px 3px}.tile p{font-size:12px;color:var(--muted);margin:0 11px 12px}
+.search{display:flex;gap:10px;margin:22px 0 28px}.search input{min-width:0;flex:1;background:#121626;border:1px solid #2b3048;border-radius:14px;padding:14px 16px;color:white;font:inherit;outline:none}.search input:focus{border-color:var(--accent)}button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(135deg,var(--accent),#5c42c7);color:white;font-weight:700;font:inherit;cursor:pointer}.section-title{font-size:20px;margin:25px 0 14px}.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid #ffffff0d;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.poster{aspect-ratio:2/3;background:linear-gradient(145deg,#222844,#171426);display:grid;place-items:center;color:#a6a8c4;font-size:38px}.tile h3{font-size:14px;margin:10px 11px 3px}.tile p{font-size:12px;color:var(--muted);margin:0 11px 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.detail-description{color:#d7daea;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.detail-description.expanded{display:block;-webkit-line-clamp:unset}.description-toggle{margin-top:8px;padding:8px 11px;font-size:13px}
 .player-wrap{display:none;margin:20px 0;background:#101423;border:1px solid #ffffff12;border-radius:18px;padding:14px}.player-wrap.active{display:block}.player-wrap video{width:100%;max-height:65vh;background:#000;border-radius:12px}.player-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 12px}.player-head h2{margin:0;font-size:18px}.sub{color:var(--muted);font-size:13px}.player-note{color:var(--muted);font-size:13px;margin:10px 0 0}.empty{padding:20px;border:1px dashed #363b56;border-radius:14px;color:var(--muted);text-align:center}
 .detail{display:none;margin:20px 0;background:#131727;border:1px solid #ffffff14;border-radius:18px;padding:16px}.detail.active{display:block}.detail-layout{display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:18px;align-items:start}.detail-poster{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:12px;background:#222844}.detail h2{margin:0 0 8px;font-size:clamp(20px,4vw,28px)}.detail-meta{color:var(--cyan);font-size:13px;margin:0 0 10px}.detail-description{color:#d7daea;white-space:pre-wrap}.genre-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.genre{font-size:12px;background:#ffffff10;border:1px solid #ffffff16;border-radius:20px;padding:5px 9px;color:#dfe1f2}.detail-close{margin-bottom:14px}@media(max-width:520px){.detail-layout{grid-template-columns:105px 1fr;gap:12px}.detail{padding:12px}}
 footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
@@ -37,12 +37,6 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <label class="sub">Описание</label><textarea disabled placeholder="Краткое описание" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit"></textarea>
 <button type="button" disabled style="opacity:.45">＋ Добавить в каталог</button>
 </div></section>
-<h2 class="section-title">Каталог</h2>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
-<div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Проверяем запуск каталога…</div></div>
-<script>document.getElementById("catalog").innerHTML='<div class="empty" style="grid-column:1/-1">JavaScript запущен. Подключаем каталог…</div>';</script>
-
-
 <section class="detail" id="detailPanel" aria-live="polite">
 <button class="detail-close" id="detailClose" type="button">← Назад в каталог</button>
 <div class="detail-layout">
@@ -52,9 +46,16 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <p class="detail-meta" id="detailMeta"></p>
 <div class="genre-list" id="detailGenres"></div>
 <p class="detail-description" id="detailDescription"></p>
+<button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
 </div>
 </div>
 </section>
+<h2 class="section-title">Каталог</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
+<div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Проверяем запуск каталога…</div></div>
+<script>document.getElementById("catalog").innerHTML='<div class="empty" style="grid-column:1/-1">JavaScript запущен. Подключаем каталог…</div>';</script>
+
+
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
 <script>window.addEventListener('error',function(e){var el=document.getElementById('catalog');if(el)el.innerHTML='<div class="empty" style="grid-column:1/-1">Ошибка запуска: '+String(e.message||'неизвестная ошибка').replace(/[&<>]/g,'')+'</div>';});window.addEventListener('unhandledrejection',function(e){var el=document.getElementById('catalog');if(el)el.innerHTML='<div class="empty" style="grid-column:1/-1">Ошибка каталога: '+String(e.reason&&e.reason.message||e.reason||'неизвестная ошибка').replace(/[&<>]/g,'')+'</div>';});</script>
@@ -67,7 +68,24 @@ const video=document.getElementById('video'), player=document.getElementById('pl
 const catalog=document.getElementById('catalog');
 let currentKind='anime';
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function showDetails(item,kind){
+async function translateDescription(text){
+ const clean=String(text||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,1400);
+ if(!clean)return 'Описание пока недоступно.';
+ if(/[А-Яа-яЁё]/.test(clean))return clean;
+ const chunks=[];let rest=clean;
+ while(rest.length){let cut=Math.min(430,rest.length);if(cut<rest.length){const boundary=rest.lastIndexOf(' ',cut);if(boundary>250)cut=boundary;}chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim();}
+ const translated=[];
+ for(const chunk of chunks){
+  const params=new URLSearchParams({q:chunk,langpair:'autodetect|ru'});
+  const response=await fetch('https://api.mymemory.translated.net/get?'+params.toString());
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  if(Number(data.responseStatus)!==200||!data.responseData||!data.responseData.translatedText)throw new Error('Перевод временно недоступен');
+  translated.push(data.responseData.translatedText);
+ }
+ return translated.join(' ');
+}
+async function showDetails(item,kind){
  const panel=document.getElementById('detailPanel');
  const poster=document.getElementById('detailPoster');
  if(item.image){poster.src=item.image;poster.style.display='block'}else{poster.removeAttribute('src');poster.style.display='none'}
@@ -77,11 +95,25 @@ function showDetails(item,kind){
  document.getElementById('detailMeta').textContent=meta.join(' · ') || 'Дополнительные данные не указаны';
  const genres=document.getElementById('detailGenres');
  genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
- const description=item.description||'';
- document.getElementById('detailDescription').textContent=description&&/[А-Яа-яЁё]/.test(description)?description:'Описание на русском пока недоступно.';
+ const descriptionEl=document.getElementById('detailDescription');
+ const toggle=document.getElementById('descriptionToggle');
+ descriptionEl.classList.remove('expanded');
+ toggle.style.display='none';
+ toggle.textContent='Показать полностью';
+ descriptionEl.textContent=kind==='anime'?'Переводим описание…':(item.description||'Описание пока недоступно.');
+ if(kind==='anime'&&item.description&&!/[А-Яа-яЁё]/.test(item.description)){
+  try{descriptionEl.textContent=await translateDescription(item.description);}
+  catch(e){descriptionEl.textContent='Не удалось получить русский перевод. Попробуй открыть описание позже.';}
+ }
+ if(descriptionEl.textContent.length>220)toggle.style.display='inline-block';
  panel.classList.add('active');
  panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.getElementById('descriptionToggle').onclick=function(){
+ const el=document.getElementById('detailDescription');
+ el.classList.toggle('expanded');
+ this.textContent=el.classList.contains('expanded')?'Свернуть':'Показать полностью';
+};
 document.getElementById('detailClose').onclick=function(){document.getElementById('detailPanel').classList.remove('active')};
 function render(items,kind){
  if(!items.length){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Ничего не найдено. Попробуй другой запрос.</div>';return}
