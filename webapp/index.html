@@ -57,6 +57,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 </section>
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
+<script>window.addEventListener('error',function(e){var el=document.getElementById('catalog');if(el)el.innerHTML='<div class="empty" style="grid-column:1/-1">Ошибка запуска: '+String(e.message||'неизвестная ошибка').replace(/[&<>]/g,'')+'</div>';});window.addEventListener('unhandledrejection',function(e){var el=document.getElementById('catalog');if(el)el.innerHTML='<div class="empty" style="grid-column:1/-1">Ошибка каталога: '+String(e.reason&&e.reason.message||e.reason||'неизвестная ошибка').replace(/[&<>]/g,'')+'</div>';});</script>
 <script>
 
 const adminPanel=document.getElementById('adminPanel');
