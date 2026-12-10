@@ -49,6 +49,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <p class="detail-description" id="detailDescription"></p>
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
 <button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
+<button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
 <div id="archiveResults" style="margin-top:12px"></div>
 </div>
 </div>
@@ -208,6 +209,79 @@ async function searchArchiveVideos(title){
   out.textContent='Не удалось связаться с Internet Archive: '+String(e.message||'ошибка сети')+'. Попробуй ещё раз позже.';
  }
 }
+
+async function searchPeerTubeVideos(title){
+ const out=document.getElementById('archiveResults');
+ out.textContent='Ищем видео в открытой сети PeerTube…';
+ try{
+  const q=String(title||'').trim();
+  if(!q){out.textContent='Не удалось определить название.';return;}
+  const params=new URLSearchParams({search:q,count:'15',nsfw:'false'});
+  const response=await fetch('https://sepiasearch.org/api/v1/search/videos?'+params.toString(),{headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();
+  const videos=Array.isArray(data.data)?data.data:[];
+  const allowed=videos.filter(function(v){return [2,3,8].includes(Number(v.licence))&&v.uuid&&v.url;});
+  if(!allowed.length){
+   out.textContent='Не найдено видео с подтверждённой открытой лицензией. Попробуй другое название.';
+   return;
+  }
+  out.replaceChildren();
+  const heading=document.createElement('p');heading.className='sub';
+  heading.textContent='PeerTube — видео с лицензиями CC BY, CC BY-SA или общественное достояние:';
+  out.appendChild(heading);
+  allowed.slice(0,10).forEach(function(v){
+   const row=document.createElement('div');
+   row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;margin:8px 0;background:#ffffff0a;border:1px solid #ffffff14;border-radius:12px';
+   const info=document.createElement('div');
+   const name=document.createElement('div');name.style.fontWeight='700';name.textContent=v.name||'Видео без названия';
+   const channel=document.createElement('div');channel.className='sub';channel.textContent=(v.channel&&v.channel.displayName)||'Автор не указан';
+   const license=document.createElement('div');license.className='sub';
+   license.textContent=Number(v.licence)===2?'Лицензия: CC BY':(Number(v.licence)===3?'Лицензия: CC BY-SA':'Лицензия: общественное достояние');
+   info.append(name,channel,license);
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Смотреть';btn.style.flexShrink='0';
+   btn.addEventListener('click',function(){
+    try{
+     const watch=new URL(v.url);
+     if(watch.protocol!=='https:')throw new Error('Небезопасный адрес');
+     let embed;
+     if(v.embedPath)embed=new URL(v.embedPath,watch.origin);
+     else embed=new URL('/videos/embed/'+encodeURIComponent(v.uuid),watch.origin);
+     if(embed.protocol!=='https:'||embed.hostname!==watch.hostname)throw new Error('Некорректный адрес плеера');
+     playPeerTubeVideo(v.name||'PeerTube',embed.href);
+    }catch(e){out.textContent='Не удалось открыть встроенный плеер этого видео.';}
+   });
+   row.append(info,btn);out.appendChild(row);
+  });
+  const note=document.createElement('p');note.className='sub';
+  note.textContent='Результаты ищутся по сети PeerTube. Перед использованием проверьте страницу автора и условия лицензии.';
+  out.appendChild(note);
+ }catch(e){
+  out.textContent='PeerTube временно недоступен: '+String(e.message||'ошибка сети')+'. Попробуй позже.';
+ }
+}
+function playPeerTubeVideo(title,embedUrl){
+ document.getElementById('nowTitle').textContent=title;
+ player.classList.add('active');
+ video.pause();
+ video.style.display='none';
+ let frame=document.getElementById('peerTubeFrame');
+ if(frame)frame.remove();
+ frame=document.createElement('iframe');
+ frame.id='peerTubeFrame';
+ frame.src=embedUrl;
+ frame.title=title;
+ frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
+ frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000';
+ video.insertAdjacentElement('afterend',frame);
+ player.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.getElementById('peerTubeSearchBtn').addEventListener('click',function(){
+ searchPeerTubeVideos((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent);
+});
+
 document.getElementById('archiveSearchBtn').addEventListener('click',function(){
  searchArchiveVideos((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent);
 });
@@ -216,7 +290,7 @@ function searchCatalog(){const q=document.getElementById('search').value.trim();
 document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){document.querySelectorAll('.category').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentKind=b.dataset.kind;searchCatalog()}});
 loadAnime();
 function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
-document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
+document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();player.classList.remove('active')};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
