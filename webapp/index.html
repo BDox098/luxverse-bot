@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b14">
+<title>LUXVERSE — кинотеатр</title>
+<style>
+:root{color-scheme:dark;--bg:#090b14;--panel:#131727;--muted:#9ba3bb;--accent:#8b5cf6;--cyan:#39d0d8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#17162b 0,#090b14 55%);color:#f4f5ff;font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px max(18px,calc((100vw - 1100px)/2));border-bottom:1px solid #ffffff12;position:sticky;top:0;background:#090b14dd;backdrop-filter:blur(16px);z-index:5}
+.logo{font-weight:900;letter-spacing:3px;font-size:20px}.logo span{color:var(--cyan)}.pill{font-size:12px;color:#c7c9dc;background:#ffffff0d;border:1px solid #ffffff12;padding:6px 10px;border-radius:20px}
+main{max-width:1100px;margin:auto;padding:28px 18px 60px}.hero{padding:10px 0 25px}.eyebrow{color:var(--cyan);font-size:12px;font-weight:700;letter-spacing:2px}.hero h1{font-size:clamp(28px,6vw,48px);line-height:1.08;margin:10px 0}.hero p{color:var(--muted);max-width:600px;margin:0}
+.search{display:flex;gap:10px;margin:22px 0 28px}.search input{min-width:0;flex:1;background:#121626;border:1px solid #2b3048;border-radius:14px;padding:14px 16px;color:white;font:inherit;outline:none}.search input:focus{border-color:var(--accent)}button{border:0;border-radius:13px;padding:12px 16px;background:linear-gradient(135deg,var(--accent),#5c42c7);color:white;font-weight:700;font:inherit;cursor:pointer}.section-title{font-size:20px;margin:25px 0 14px}.catalog{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px}.tile{background:var(--panel);border:1px solid #ffffff0d;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .15s}.tile:hover{transform:translateY(-3px)}.poster{aspect-ratio:2/3;background:linear-gradient(145deg,#222844,#171426);display:grid;place-items:center;color:#a6a8c4;font-size:38px}.tile h3{font-size:14px;margin:10px 11px 3px}.tile p{font-size:12px;color:var(--muted);margin:0 11px 12px}
+.player-wrap{display:none;margin:20px 0;background:#101423;border:1px solid #ffffff12;border-radius:18px;padding:14px}.player-wrap.active{display:block}.player-wrap video{width:100%;max-height:65vh;background:#000;border-radius:12px}.player-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 12px}.player-head h2{margin:0;font-size:18px}.sub{color:var(--muted);font-size:13px}.player-note{color:var(--muted);font-size:13px;margin:10px 0 0}.empty{padding:20px;border:1px dashed #363b56;border-radius:14px;color:var(--muted);text-align:center}
+footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
+@media(min-width:700px){.catalog{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="logo">LUX<span>VERSE</span></div><div class="pill">КИНОТЕАТР · BETA</div></header>
+<main>
+<section class="hero"><div class="eyebrow">ТВОЯ ВСЕЛЕННАЯ ИСТОРИЙ</div><h1>Смотри. Чувствуй.<br>Погружайся.</h1><p>Каталог и собственный интерфейс просмотра LUXVERSE. Открывается как Mini App внутри Telegram.</p></section>
+<div class="search"><input id="search" placeholder="Найти фильм или сериал…" autocomplete="off"><button id="searchBtn">Найти</button></div>
+<section class="player-wrap" id="player">
+<div class="player-head"><div><h2 id="nowTitle">Плеер LUXVERSE</h2><div class="sub">Воспроизведение внутри приложения</div></div><button id="closePlayer">Закрыть</button></div>
+<video id="video" controls playsinline preload="metadata"></video>
+<p class="player-note">Плеер воспроизводит видео по прямой ссылке, на которую у тебя есть права. Каталог пока демонстрационный — источники контента и подключение к боту добавим отдельно.</p>
+</section>
+<h2 class="section-title">Каталог</h2>
+<div class="catalog" id="catalog">
+<div class="empty" style="grid-column:1/-1">Каталог подключим следующим этапом. Здесь появятся фильмы и сериалы с кнопкой «Смотреть».</div>
+</div>
+<footer>© LUXVERSE · Собственный проект</footer>
+</main>
+<script>
+const video=document.getElementById('video'), player=document.getElementById('player');
+function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
+document.getElementById('searchBtn').onclick=()=>{const q=document.getElementById('search').value.trim();if(q)alert('Поиск «'+q+'» подключим к каталогу Telegram-бота на следующем этапе.')};
+document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
+</script>
+</body>
+</html>
