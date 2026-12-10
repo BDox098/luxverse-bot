@@ -97,7 +97,7 @@ async function loadAnime(search){
   if(data.errors) throw new Error('AniList API error');
   const media=data&&data.data&&data.data.Page&&data.data.Page.media;
   if(!Array.isArray(media)) throw new Error('Invalid catalog response');
-  render(media.map(function(a){return {title:(a.title&&(a.title.english||a.title.romaji))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
+  render(media.map(function(a){return {title:(a.title&&(a.title.english||a.title.romaji))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
  }catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Каталог не ответил за 15 секунд. Проверь интернет и нажми «Аниме» ещё раз.</div>'}
  finally{clearTimeout(timer)}
 }
