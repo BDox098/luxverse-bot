@@ -76,6 +76,13 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
  </div>
  <div class="sub" style="margin-top:7px">Поиск откроется на сайте выбранного сервиса. Если видео разрешено встраивать, скопируй ссылку или код плеера и используй кнопки VK Видео или RUTUBE выше. Наличие серии и возможность встраивания зависят от площадки.</div>
 </div>
+<div style="margin-top:14px;padding:12px;background:#ffffff09;border:1px solid #39d0d855;border-radius:12px">
+ <div style="font-weight:700;margin-bottom:6px">▶ Смотреть внутри LUXVERSE</div>
+ <div class="sub" style="margin-bottom:9px">Вставь официальную ссылку видео или код iframe, полученный через «Поделиться → Встроить». Поддерживаются разрешённые встраивания RUTUBE и VK Видео.</div>
+ <textarea id="universalEmbedInput" rows="3" placeholder="Вставь ссылку или iframe-код сюда…" style="width:100%;resize:vertical;background:#090b14;border:1px solid #2b3048;border-radius:10px;padding:11px;color:white;font:inherit"></textarea>
+ <button id="universalEmbedBtn" type="button" style="margin-top:9px;width:100%">Открыть видео в плеере LUXVERSE</button>
+ <div class="sub" style="margin-top:7px">Иви, Кинопоиск и Wink пока доступны как каталоги/ссылки: мы не можем встроить их защищённые плееры без официального разрешения и поддержки embed.</div>
+</div>
 <div id="archiveResults" style="margin-top:12px"></div>
 </div>
 </div>
@@ -356,6 +363,33 @@ function playPeerTubeVideo(title,embedUrl){
  video.insertAdjacentElement('afterend',frame);
  player.scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.getElementById('universalEmbedBtn').addEventListener('click',function(){
+ const out=document.getElementById('archiveResults');
+ const raw=document.getElementById('universalEmbedInput').value.trim();
+ if(!raw){out.textContent='Сначала вставь официальную ссылку или iframe-код.';return;}
+ try{
+  const srcMatch=raw.match(/<iframe[^>]+src\\s*=\\s*["']([^"']+)["']/i);
+  const candidate=srcMatch?srcMatch[1]:raw;
+  const u=new URL(candidate);
+  const host=u.hostname.toLowerCase();
+  if(['rutube.ru','www.rutube.ru'].includes(host)){
+   if(u.pathname.startsWith('/play/embed/')){
+    playProviderFrame((activeDetailItem&&activeDetailItem.watchTitle)||'RUTUBE',u.href,'rutubeFrame');
+    return;
+   }
+   const parts=u.pathname.split('/').filter(Boolean);
+   const id=parts[0]==='video'?parts[1]:'';
+   if(!id||!/^[a-f0-9-]{20,}$/i.test(id))throw new Error('Для RUTUBE нужна официальная ссылка на видео или embed-код.');
+   playProviderFrame((activeDetailItem&&activeDetailItem.watchTitle)||'RUTUBE','https://rutube.ru/play/embed/'+id+u.search,'rutubeFrame');
+   return;
+  }
+  if(['vk.com','www.vk.com','vkvideo.ru','www.vkvideo.ru'].includes(host)&&u.pathname==='/video_ext.php'&&u.searchParams.get('oid')&&u.searchParams.get('id')){
+   playProviderFrame((activeDetailItem&&activeDetailItem.watchTitle)||'VK Видео',u.href,'vkFrame');
+   return;
+  }
+  throw new Error('Поддерживаются официальные embed-ссылки RUTUBE и VK Видео.');
+ }catch(e){out.textContent=e.message||'Не удалось распознать ссылку. Проверь код вставки на площадке.';}
+});
 document.getElementById('vkEmbedBtn').addEventListener('click',function(){
  const raw=prompt('Вставь официальную ссылку встраивания VK Видео (video_ext.php), полученную через «Встроить»):');
  if(!raw)return;
