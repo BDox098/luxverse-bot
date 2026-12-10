@@ -1,6 +1,7 @@
 import os
 import re
 import html
+from urllib.parse import quote
 import httpx
 from telegram import Update, ReplyKeyboardMarkup, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import (
@@ -198,26 +199,78 @@ async def show_movie_card(query, movie_id: str):
         if date_match:
             year = date_match.group(1)
 
+    # Жанры: P136 (genre) в Wikidata.
+    genre_ids = []
+    for claim in entity.get("claims", {}).get("P136", []):
+        value = claim.get("mainsnak", {}).get("datavalue", {}).get("value", {})
+        genre_id = value.get("id") if isinstance(value, dict) else None
+        if genre_id and genre_id not in genre_ids:
+            genre_ids.append(genre_id)
+
+    genres = []
+    if genre_ids:
+        genre_data = await wikidata_request({
+            "action": "wbgetentities",
+            "ids": "|".join(genre_ids[:8]),
+            "languages": "ru|en",
+            "props": "labels",
+            "format": "json"
+        })
+        for genre_id in genre_ids[:8]:
+            genre_labels = genre_data.get("entities", {}).get(genre_id, {}).get("labels", {})
+            genre_name = (genre_labels.get("ru") or genre_labels.get("en") or {}).get("value")
+            if genre_name:
+                genres.append(genre_name)
+
+    # Оценка P444 показывается только тогда, когда она есть в источнике.
+    rating_value = wikidata_claim_value(entity, "P444")
+    rating = rating_value if isinstance(rating_value, str) else None
+
+    # P3383 — постер фильма; P18 — дополнительное изображение, если постера нет.
+    image_value = wikidata_claim_value(entity, "P3383") or wikidata_claim_value(entity, "P18")
+    image_url = None
+    image_page_url = None
+    if isinstance(image_value, str) and image_value.strip():
+        filename = image_value.replace(" ", "_")
+        encoded_filename = quote(filename, safe="")
+        image_url = f"https://commons.wikimedia.org/wiki/Special:FilePath/{encoded_filename}"
+        image_page_url = f"https://commons.wikimedia.org/wiki/File:{encoded_filename}"
+
     caption = f"🎬 {title}"
     if year:
         caption += f" ({year})"
+    if rating:
+        caption += f"\n⭐ Оценка: {rating}"
+    if genres:
+        caption += f"\n🏷 Жанры: {', '.join(genres)}"
     caption += f"\n\n📖 {description}"
-    caption += "\n\nℹ️ Данные: Wikidata (CC0)."
+    caption += "\n\nℹ️ Данные о фильме: Wikidata (CC0). Изображение: Wikimedia Commons."
     buttons = [
         [InlineKeyboardButton("⭐ Добавить в избранное", callback_data=f"moviefav_{movie_id}")],
         [InlineKeyboardButton("🌐 Открыть источник", url=f"https://www.wikidata.org/wiki/{movie_id}")]
     ]
+    if image_page_url:
+        buttons.append([InlineKeyboardButton("🖼 Источник изображения", url=image_page_url)])
     sitelinks = entity.get("sitelinks", {})
     if "ruwiki" in sitelinks:
         buttons.append([InlineKeyboardButton(
             "📚 Статья в Википедии",
             url=f"https://ru.wikipedia.org/wiki/{sitelinks['ruwiki']['title'].replace(' ', '_')}"
         )])
-    await query.message.reply_text(
-        caption[:4000],
-        reply_markup=InlineKeyboardMarkup(buttons),
-        disable_web_page_preview=True
-    )
+
+    keyboard_markup = InlineKeyboardMarkup(buttons)
+    if image_url:
+        await query.message.reply_photo(
+            photo=image_url,
+            caption=caption[:1000],
+            reply_markup=keyboard_markup
+        )
+    else:
+        await query.message.reply_text(
+            caption[:4000],
+            reply_markup=keyboard_markup,
+            disable_web_page_preview=True
+        )
 
 
 async def movie_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
