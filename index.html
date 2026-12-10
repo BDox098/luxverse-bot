@@ -101,7 +101,7 @@ async function loadAnime(search){
   if(data.errors) throw new Error('AniList вернул ошибку запроса');
   const media=data&&data.data&&data.data.Page&&data.data.Page.media;
   if(!Array.isArray(media)) throw new Error('Некорректный ответ каталога');
-  render(media.map(function(a){return {title:(a.title&&(a.title.native||a.title.romaji||a.title.english))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
+  render(media.map(function(a){return {title:(a.title&&(a.title.native||a.title.romaji||a.title.english))||'Без названия',description:(a.description||'Описание пока недоступно.').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),image:(a.coverImage&&a.coverImage.large)||'',genres:a.genres||[],score:a.averageScore,year:a.seasonYear,episodes:a.episodes,format:a.format}}),'anime');
  }catch(e){
   const message=e&&e.name==='AbortError'?'Сервер каталога не ответил за 20 секунд.':(e&&e.message)||'неизвестная ошибка';
   catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось загрузить каталог: '+String(message).replace(/[&<>]/g,'')+'. Проверь интернет и попробуй ещё раз.</div>';
