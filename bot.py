@@ -84,14 +84,23 @@ async def translate_to_russian(text):
 
 
 WIKIDATA_API = "https://www.wikidata.org/w/api.php"
-WIKIDATA_HEADERS = {"User-Agent": "LUXVERSEBot/1.0 (personal non-commercial project)"}
+WIKIDATA_HEADERS = {
+    "User-Agent": "LUXVERSEBot/1.0 (https://github.com/BDox098/luxverse-bot)",
+    "Accept": "application/json"
+}
 
 
 async def wikidata_request(params):
     async with httpx.AsyncClient(timeout=30, headers=WIKIDATA_HEADERS) as client:
         response = await client.get(WIKIDATA_API, params=params)
-        response.raise_for_status()
-        return response.json()
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"Wikidata вернула HTTP {response.status_code}: {response.text[:300]}"
+            )
+        try:
+            return response.json()
+        except ValueError as error:
+            raise RuntimeError(f"Wikidata вернула некорректный JSON: {response.text[:300]}") from error
 
 
 async def show_movies(update: Update):
@@ -144,7 +153,7 @@ async def search_movies(update: Update, search_text: str):
             reply_markup=InlineKeyboardMarkup(buttons)
         )
     except Exception as error:
-        print("Ошибка поиска Wikidata:", repr(error))
+        print("Ошибка поиска Wikidata:", type(error).__name__, str(error))
         await update.message.reply_text(
             "Не удалось выполнить поиск. Попробуй позже.",
             reply_markup=menu
