@@ -51,6 +51,8 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
 <button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
 <button id="youtubeEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
+<button id="vkEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#2875b9,#24538a)">▶ VK Видео</button>
+<button id="rutubeEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#7137c8,#44217d)">▶ RUTUBE</button>
 <div id="archiveResults" style="margin-top:12px"></div>
 </div>
 </div>
@@ -264,9 +266,22 @@ async function searchPeerTubeVideos(title){
   out.textContent='PeerTube временно недоступен: '+String(e.message||'ошибка сети')+'. Попробуй позже.';
  }
 }
+function playProviderFrame(title,embedUrl,frameId){
+ ['peerTubeFrame','youtubeFrame','vkFrame','rutubeFrame','aniPmFrame'].forEach(function(id){const old=document.getElementById(id);if(old)old.remove();});
+ if(activeHls){activeHls.destroy();activeHls=null;}
+ video.pause();video.removeAttribute('src');video.load();video.style.display='none';
+ document.getElementById('nowTitle').textContent=title;
+ player.classList.add('active');
+ const frame=document.createElement('iframe');
+ frame.id=frameId;frame.src=embedUrl;frame.title=title;
+ frame.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';
+ frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000';
+ video.insertAdjacentElement('afterend',frame);
+ player.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function playYouTubeVideo(title,videoId){
- const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();
- const oldYouTube=document.getElementById('youtubeFrame');if(oldYouTube)oldYouTube.remove();
+ ['peerTubeFrame','youtubeFrame','vkFrame','rutubeFrame'].forEach(function(id){const old=document.getElementById(id);if(old)old.remove();});
  if(activeHls){activeHls.destroy();activeHls=null;}
  video.pause();video.removeAttribute('src');video.load();video.style.display='none';
  document.getElementById('nowTitle').textContent=title+' · YouTube';
@@ -303,6 +318,26 @@ function playPeerTubeVideo(title,embedUrl){
  video.insertAdjacentElement('afterend',frame);
  player.scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.getElementById('vkEmbedBtn').addEventListener('click',function(){
+ const raw=prompt('Вставь официальную ссылку встраивания VK Видео (video_ext.php), полученную через «Встроить»):');
+ if(!raw)return;
+ try{
+  const u=new URL(raw.trim());
+  if(!['vk.com','www.vk.com','vkvideo.ru','www.vkvideo.ru'].includes(u.hostname)||u.pathname!=='/video_ext.php'||!u.searchParams.get('oid')||!u.searchParams.get('id'))throw new Error('Нужна официальная ссылка VK вида video_ext.php с параметрами oid и id.');
+  playProviderFrame('VK Видео',u.href,'vkFrame');
+ }catch(e){document.getElementById('archiveResults').textContent=e.message||'Некорректная ссылка VK Видео.';}
+});
+document.getElementById('rutubeEmbedBtn').addEventListener('click',function(){
+ const raw=prompt('Вставь ссылку на видео RUTUBE:');
+ if(!raw)return;
+ try{
+  const u=new URL(raw.trim());
+  if(!['rutube.ru','www.rutube.ru','rutube.com','www.rutube.com'].includes(u.hostname))throw new Error('Нужна ссылка с сайта RUTUBE.');
+  const match=u.pathname.match(/^\\/(?:video|play\\/embed)\\/([a-f0-9-]{20,})\\/?$/i);
+  if(!match)throw new Error('Не удалось распознать ссылку на видео RUTUBE.');
+  playProviderFrame('RUTUBE', 'https://rutube.ru/play/embed/'+match[1], 'rutubeFrame');
+ }catch(e){document.getElementById('archiveResults').textContent=e.message||'Некорректная ссылка RUTUBE.';}
+});
 document.getElementById('youtubeEmbedBtn').addEventListener('click',function(){
  const raw=prompt('Вставь ссылку на видео YouTube, у которого разрешено встраивание:');
  if(!raw)return;
@@ -344,8 +379,7 @@ function loadHlsLibrary(){
 }
 let activeHls=null;
 async function playTitle(title,url){
- const oldYouTube=document.getElementById('youtubeFrame');if(oldYouTube)oldYouTube.remove();
- const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();
+ ['peerTubeFrame','youtubeFrame','vkFrame','rutubeFrame'].forEach(function(id){const old=document.getElementById(id);if(old)old.remove();});
  const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
  if(activeHls){activeHls.destroy();activeHls=null;}
  video.style.display='block';
@@ -375,7 +409,7 @@ async function playTitle(title,url){
 video.addEventListener('error',function(){
  if(video.error)document.getElementById('nowTitle').textContent='Видео не удалось воспроизвести. Возможно, источник недоступен или формат не поддерживается.';
 });
-document.getElementById('closePlayer').onclick=()=>{video.pause();if(activeHls){activeHls.destroy();activeHls=null;}video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();const yt=document.getElementById('youtubeFrame');if(yt)yt.remove();player.classList.remove('active')};
+document.getElementById('closePlayer').onclick=()=>{video.pause();if(activeHls){activeHls.destroy();activeHls=null;}video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();['youtubeFrame','vkFrame','rutubeFrame'].forEach(function(id){const el=document.getElementById(id);if(el)el.remove();});player.classList.remove('active')};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
