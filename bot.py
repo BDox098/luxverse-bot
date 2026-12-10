@@ -83,94 +83,138 @@ async def translate_to_russian(text):
     return "".join(translated_parts)
 
 
-TMDB_IMAGE = "https://image.tmdb.org/t/p/w500"
-TMDB_GENRES = {
-    28: "Боевик", 12: "Приключения", 16: "Мультфильм", 35: "Комедия",
-    80: "Криминал", 99: "Документальный", 18: "Драма", 10751: "Семейный",
-    14: "Фэнтези", 36: "История", 27: "Ужасы", 10402: "Музыка",
-    9648: "Детектив", 10749: "Мелодрама", 878: "Фантастика",
-    10770: "Телефильм", 53: "Триллер", 10752: "Военный", 37: "Вестерн"
-}
+WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+WIKIDATA_HEADERS = {"User-Agent": "LUXVERSEBot/1.0 (personal non-commercial project)"}
 
 
-async def tmdb_request(path, params=None):
-    api_key = os.getenv("TMDB_API_KEY")
-    if not api_key:
-        raise RuntimeError("Не задан TMDB_API_KEY")
-    request_params = {"api_key": api_key, "language": "ru-RU"}
-    request_params.update(params or {})
-    async with httpx.AsyncClient(timeout=25) as client:
-        response = await client.get(
-            f"https://api.themoviedb.org/3/{path.lstrip('/')}",
-            params=request_params
-        )
+async def wikidata_request(params):
+    async with httpx.AsyncClient(timeout=30, headers=WIKIDATA_HEADERS) as client:
+        response = await client.get(WIKIDATA_API, params=params)
         response.raise_for_status()
         return response.json()
 
 
 async def show_movies(update: Update):
-    await update.message.reply_text("🎬 Загружаю популярные фильмы...")
+    await update.message.reply_text(
+        "🎬 Введи название фильма для поиска в открытой базе Wikidata:",
+        reply_markup=menu
+    )
+
+
+async def search_movies(update: Update, search_text: str):
     try:
-        data = await tmdb_request("movie/popular", {"page": 1})
-        movies = data.get("results", [])
-        buttons = []
-        for movie in movies[:8]:
-            title = movie.get("title") or movie.get("original_title") or "Без названия"
-            buttons.append([InlineKeyboardButton(
-                f"🎬 {title[:45]}",
-                callback_data=f"movie_{movie['id']}"
-            )])
-        if not buttons:
-            await update.message.reply_text("Пока не удалось найти фильмы.", reply_markup=menu)
+        data = await wikidata_request({
+            "action": "wbsearchentities",
+            "search": search_text,
+            "language": "ru",
+            "uselang": "ru",
+            "type": "item",
+            "limit": 10,
+            "format": "json"
+        })
+        results = data.get("search", [])
+        film_words = ("фильм", "кинофильм", "мультфильм", "короткометраж")
+        films = [
+            item for item in results
+            if any(word in (item.get("description") or "").lower() for word in film_words)
+        ]
+
+        if not films:
+            await update.message.reply_text(
+                "😕 Не нашёл фильм с таким названием. Попробуй другое название или напиши его по-английски.",
+                reply_markup=menu
+            )
             return
+
+        buttons = []
+        for item in films[:8]:
+            title = item.get("label") or item["id"]
+            year = ""
+            description = item.get("description") or ""
+            match = re.search(r"\\b(18|19|20)\\d{2}\\b", description)
+            if match:
+                year = f" ({match.group(0)})"
+            buttons.append([InlineKeyboardButton(
+                f"🎬 {title[:38]}{year}",
+                callback_data=f"movie_{item['id']}"
+            )])
+
         await update.message.reply_text(
-            "🎬 ПОПУЛЯРНЫЕ ФИЛЬМЫ\n\nВыбери фильм, чтобы открыть карточку:",
+            f"🔎 Результаты поиска: {search_text}\nВыбери фильм:",
             reply_markup=InlineKeyboardMarkup(buttons)
         )
     except Exception as error:
-        print("Ошибка TMDB:", repr(error))
-        message = "Для каталога фильмов ещё не подключён API-ключ TMDB." if "TMDB_API_KEY" in str(error) else "Не удалось загрузить фильмы. Попробуй позже."
-        await update.message.reply_text(message, reply_markup=menu)
+        print("Ошибка поиска Wikidata:", repr(error))
+        await update.message.reply_text(
+            "Не удалось выполнить поиск. Попробуй позже.",
+            reply_markup=menu
+        )
 
 
-async def show_movie_card(query, movie_id):
-    movie = await tmdb_request(f"movie/{movie_id}")
-    title = movie.get("title") or movie.get("original_title") or "Без названия"
-    score = movie.get("vote_average")
-    runtime = movie.get("runtime")
-    genres = ", ".join(
-        TMDB_GENRES.get(item.get("id"), item.get("name", ""))
-        for item in movie.get("genres", [])
-    ) or "Не указаны"
-    description = movie.get("overview") or "Описание пока отсутствует."
-    try:
-        description = await translate_to_russian(description)
-    except Exception as error:
-        print("Ошибка перевода описания фильма:", repr(error))
-    description = description[:650] + ("…" if len(description) > 650 else "")
-    caption = f"🎬 {title}\n\n"
-    caption += f"⭐ Рейтинг: {score:.1f}/10" if score is not None else "⭐ Рейтинг: нет оценки"
-    caption += f"\n⏱ Длительность: {runtime} мин." if runtime else "\n⏱ Длительность: неизвестна"
-    caption += f"\n🏷 Жанры: {genres}\n\n📖 Описание:\n{description}"
+async def get_wikidata_entity(entity_id: str):
+    data = await wikidata_request({
+        "action": "wbgetentities",
+        "ids": entity_id,
+        "languages": "ru|en",
+        "props": "labels|descriptions|claims|sitelinks",
+        "format": "json"
+    })
+    entity = data.get("entities", {}).get(entity_id, {})
+    if "missing" in entity:
+        raise RuntimeError("Фильм не найден в Wikidata")
+    return entity
+
+
+def wikidata_claim_value(entity, property_id):
+    claims = entity.get("claims", {}).get(property_id, [])
+    if not claims:
+        return None
+    value = claims[0].get("mainsnak", {}).get("datavalue", {}).get("value")
+    return value
+
+
+async def show_movie_card(query, movie_id: str):
+    entity = await get_wikidata_entity(movie_id)
+    labels = entity.get("labels", {})
+    descriptions = entity.get("descriptions", {})
+    title = (labels.get("ru") or labels.get("en") or {}).get("value", movie_id)
+    description = (descriptions.get("ru") or descriptions.get("en") or {}).get(
+        "value", "Описание пока отсутствует."
+    )
+
+    date_value = wikidata_claim_value(entity, "P577")
+    year = ""
+    if isinstance(date_value, dict):
+        date_match = re.match(r"[+]?([0-9]{4})", date_value.get("time", ""))
+        if date_match:
+            year = date_match.group(1)
+
+    caption = f"🎬 {title}"
+    if year:
+        caption += f" ({year})"
+    caption += f"\n\n📖 {description}"
+    caption += "\n\nℹ️ Данные: Wikidata (CC0)."
     buttons = [
         [InlineKeyboardButton("⭐ Добавить в избранное", callback_data=f"moviefav_{movie_id}")],
-        [InlineKeyboardButton("🌐 Страница фильма", url=f"https://www.themoviedb.org/movie/{movie_id}")]
+        [InlineKeyboardButton("🌐 Открыть источник", url=f"https://www.wikidata.org/wiki/{movie_id}")]
     ]
-    poster = movie.get("poster_path")
-    if poster:
-        await query.message.reply_photo(
-            photo=f"{TMDB_IMAGE}{poster}",
-            caption=caption[:1024],
-            reply_markup=InlineKeyboardMarkup(buttons)
-        )
-    else:
-        await query.message.reply_text(caption[:4000], reply_markup=InlineKeyboardMarkup(buttons))
+    sitelinks = entity.get("sitelinks", {})
+    if "ruwiki" in sitelinks:
+        buttons.append([InlineKeyboardButton(
+            "📚 Статья в Википедии",
+            url=f"https://ru.wikipedia.org/wiki/{sitelinks['ruwiki']['title'].replace(' ', '_')}"
+        )])
+    await query.message.reply_text(
+        caption[:4000],
+        reply_markup=InlineKeyboardMarkup(buttons),
+        disable_web_page_preview=True
+    )
 
 
 async def movie_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    movie_id = int(query.data.replace("movie_", ""))
+    movie_id = query.data.replace("movie_", "", 1)
     try:
         await show_movie_card(query, movie_id)
     except Exception as error:
@@ -181,10 +225,11 @@ async def movie_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def movie_favorite_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
-    movie_id = int(query.data.replace("moviefav_", ""))
+    movie_id = query.data.replace("moviefav_", "", 1)
     try:
-        movie = await tmdb_request(f"movie/{movie_id}")
-        title = movie.get("title") or movie.get("original_title") or "Без названия"
+        entity = await get_wikidata_entity(movie_id)
+        labels = entity.get("labels", {})
+        title = (labels.get("ru") or labels.get("en") or {}).get("value", movie_id)
         await add_movie_favorite(query.from_user.id, movie_id, title)
         await query.message.reply_text(f"⭐ Фильм «{title}» добавлен в избранное!")
     except Exception as error:
@@ -367,12 +412,20 @@ async def search_anime(update: Update, search_text: str):
 async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     section = update.message.text
 
+    menu_sections = [
+        "🎌 Аниме", "🎬 Фильмы", "📺 Сериалы",
+        "📚 Манга", "📖 Книги", "🔎 Поиск",
+        "⭐ Моя библиотека", "👤 Профиль"
+    ]
+    if context.user_data.get("waiting_for_movie_search"):
+        if section not in menu_sections:
+            context.user_data["waiting_for_movie_search"] = False
+            await search_movies(update, section)
+            return
+        context.user_data["waiting_for_movie_search"] = False
+
     if context.user_data.get("waiting_for_anime_search"):
-        if section not in [
-            "🎌 Аниме", "🎬 Фильмы", "📺 Сериалы",
-            "📚 Манга", "📖 Книги", "🔎 Поиск",
-            "⭐ Моя библиотека", "👤 Профиль"
-        ]:
+        if section not in menu_sections:
             context.user_data["waiting_for_anime_search"] = False
             await search_anime(update, section)
             return
