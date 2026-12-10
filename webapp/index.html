@@ -368,7 +368,7 @@ document.getElementById('universalEmbedBtn').addEventListener('click',function()
  const raw=document.getElementById('universalEmbedInput').value.trim();
  if(!raw){out.textContent='Сначала вставь официальную ссылку или iframe-код.';return;}
  try{
-  const srcMatch=raw.match(/<iframe[^>]+src\\s*=\\s*["']([^"']+)["']/i);
+  const srcMatch=raw.match(/<iframe[^>]+src\s*=\s*["']([^"']+)["']/i);
   const candidate=srcMatch?srcMatch[1]:raw;
   const u=new URL(candidate);
   const host=u.hostname.toLowerCase();
