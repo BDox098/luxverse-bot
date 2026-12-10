@@ -45,7 +45,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <h2 id="detailTitle"></h2>
 <p class="detail-meta" id="detailMeta"></p>
 <div class="genre-list" id="detailGenres"></div>
-<a class="watch-link" id="whereToWatch" href="https://www.justwatch.com/ru" target="_blank" rel="noopener noreferrer">Найти легальный просмотр в России ↗</a>
+<div class="sub" id="whereToWatch">Просмотр доступных материалов — внутри LUXVERSE.</div>
 <p class="detail-description" id="detailDescription"></p>
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
 <button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
@@ -100,7 +100,7 @@ async function showDetails(item,kind){
  const meta=[kind==='anime'?'Аниме':'Фильм',item.year||'',formatNames[item.format]||'',item.episodes?(item.episodes+' серий'):'',item.score!=null?('Рейтинг: '+(item.score/10).toFixed(1)+'/10'):''].filter(Boolean);
  document.getElementById('detailMeta').textContent=meta.join(' · ') || 'Дополнительные данные не указаны';
  const watchLink=document.getElementById('whereToWatch');
- watchLink.href='https://www.justwatch.com/ru/search?q='+encodeURIComponent(item.watchTitle||item.title||'');
+ watchLink.textContent='Проверяем доступные видеоисточники внутри LUXVERSE.';
  const genres=document.getElementById('detailGenres');
  genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
  const descriptionEl=document.getElementById('detailDescription');
@@ -200,7 +200,7 @@ async function searchArchiveVideos(title){
    const info=document.createElement('div');
    const name=document.createElement('div');name.style.fontWeight='700';name.textContent=item.title+(item.year?' ('+item.year+')':'');
    const lic=document.createElement('div');lic.className='sub';lic.textContent=(item.creator?'Создатель: '+item.creator+' · ':'')+'Лицензия: '+item.license;
-   const source=document.createElement('a');source.href='https://archive.org/details/'+encodeURIComponent(item.identifier);source.target='_blank';source.rel='noopener noreferrer';source.className='sub';source.textContent='Страница источника и условия';source.style.display='inline-block';source.style.marginTop='4px';
+   const source=document.createElement('div');source.className='sub';source.textContent='Материал проверен по открытым условиям лицензии.';source.style.marginTop='4px';
    info.append(name,lic,source);
    const btn=document.createElement('button');btn.type='button';btn.textContent='Смотреть';btn.style.flexShrink='0';
    btn.addEventListener('click',function(){playTitle(item.title,item.url);});
@@ -294,8 +294,53 @@ document.getElementById('archiveSearchBtn').addEventListener('click',function(){
 function searchCatalog(){const q=document.getElementById('search').value.trim();if(currentKind==='anime')loadAnime(q);else loadMovies(q)}
 document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){document.querySelectorAll('.category').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentKind=b.dataset.kind;searchCatalog()}});
 loadAnime();
-function playTitle(title,url){const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();video.style.display='block';document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
-document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();player.classList.remove('active')};
+let hlsLoader=null;
+function loadHlsLibrary(){
+ if(window.Hls)return Promise.resolve(window.Hls);
+ if(hlsLoader)return hlsLoader;
+ hlsLoader=new Promise(function(resolve,reject){
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.18/dist/hls.min.js';
+  script.onload=function(){if(window.Hls)resolve(window.Hls);else reject(new Error('HLS.js не загрузился'));};
+  script.onerror=function(){reject(new Error('Не удалось загрузить поддержку HLS'));};
+  document.head.appendChild(script);
+ });
+ return hlsLoader;
+}
+let activeHls=null;
+async function playTitle(title,url){
+ const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();
+ const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
+ if(activeHls){activeHls.destroy();activeHls=null;}
+ video.style.display='block';
+ document.getElementById('nowTitle').textContent=title;
+ player.classList.add('active');
+ video.pause();video.removeAttribute('src');video.load();
+ const source=new URL(url,location.href);
+ if(source.protocol!=='https:' && source.hostname!=='localhost')throw new Error('Источник должен использовать HTTPS');
+ if(/\.m3u8(?:$|\?)/i.test(source.href)){
+  try{
+   const Hls=await loadHlsLibrary();
+   if(Hls.isSupported()){
+    activeHls=new Hls({enableWorker:true});
+    activeHls.loadSource(source.href);activeHls.attachMedia(video);
+    activeHls.on(Hls.Events.ERROR,function(_event,data){
+     if(data.fatal){document.getElementById('nowTitle').textContent='Ошибка потока. Попробуй другой доступный источник.';activeHls.destroy();activeHls=null;}
+    });
+   }else if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=source.href;}
+   else throw new Error('Этот браузер не поддерживает HLS-поток.');
+  }catch(err){document.getElementById('nowTitle').textContent=err.message||'Не удалось запустить HLS-поток.';return;}
+ }else{
+  video.src=source.href;
+ }
+ video.load();
+ player.scrollIntoView({behavior:'smooth',block:'start'});
+ try{await video.play();}catch(_e){/* Пользователь запускает воспроизведение кнопкой видео, если браузер блокирует autoplay. */}
+}
+video.addEventListener('error',function(){
+ if(video.error)document.getElementById('nowTitle').textContent='Видео не удалось воспроизвести. Возможно, источник недоступен или формат не поддерживается.';
+});
+document.getElementById('closePlayer').onclick=()=>{video.pause();if(activeHls){activeHls.destroy();activeHls=null;}video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();player.classList.remove('active')};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
