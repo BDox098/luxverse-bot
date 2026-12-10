@@ -131,7 +131,7 @@ async def search_movies(update: Update, search_text: str):
             title = item.get("label") or item["id"]
             year = ""
             description = item.get("description") or ""
-            match = re.search(r"\\b(18|19|20)\\d{2}\\b", description)
+            match = re.search(r"\b(18|19|20)\d{2}\b", description)
             if match:
                 year = f" ({match.group(0)})"
             buttons.append([InlineKeyboardButton(
