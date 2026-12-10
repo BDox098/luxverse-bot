@@ -175,8 +175,7 @@ async function searchArchiveVideos(title){
     const license=String(meta.licenseurl||'');
     const lower=license.toLowerCase();
     const permitted=/creativecommons\.org\/licenses\/(by|by-sa)\//.test(lower)||
-      /creativecommons\.org\/publicdomain\/(zero|mark)\//.test(lower)||
-      false;
+      /creativecommons\.org\/publicdomain\/(zero|mark)\//.test(lower);
     if(!permitted)return null;
     const files=(record.files||[]).filter(function(f){
       return f.name&&/\.mp4$/i.test(f.name)&&!/^(__|_)/.test(f.name)&&Number(f.size||0)>0;
