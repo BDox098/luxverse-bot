@@ -29,6 +29,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 </section>
 <h2 class="section-title">Каталог</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
+<button id="demoPlay" style="margin:0 0 16px">▶ Проверить видеоплеер</button>
 <div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Загружаем каталог…</div></div>
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
@@ -65,6 +66,7 @@ document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){
 loadAnime();
 function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
+document.getElementById('demoPlay').onclick=()=>{playTitle('Big Buck Bunny — тестовое видео','https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4');document.querySelector('.player-note').textContent='Тестовое видео Blender Foundation. Лицензия CC BY 3.0; авторство: © copyright 2008, Blender Foundation / www.bigbuckbunny.org. Источник: peach.blender.org.';};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 </script>
