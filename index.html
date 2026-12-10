@@ -81,6 +81,12 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <button id="archiveSearchBtn" type="button" class="watch-link" style="display:none">▶ Найти видео для просмотра здесь</button>
 <button id="peerTubeSearchBtn" type="button" class="watch-link" style="display:none">🌐 Искать в PeerTube</button>
 <button id="museAsiaBtn" type="button" class="watch-link" style="display:none">▶ Открыть Muse Asia внутри LUXVERSE</button>
+<button id="tmsAnimeBtn" type="button" class="watch-link" style="display:none">▶ TMS Anime — официальный канал</button>
+<button id="itsAnimeBtn" type="button" class="watch-link" style="display:none">▶ It's Anime — официальный канал</button>
+<div id="officialAnimePlayer" style="display:none;margin-top:12px;background:#080b14;border:1px solid #ffffff18;border-radius:14px;padding:10px">
+ <div id="officialAnimeTitle" class="sub" style="margin-bottom:8px">Официальный видеоканал. Доступность отдельных роликов зависит от региона и разрешения на встраивание.</div>
+ <div style="position:relative;width:100%;aspect-ratio:16/9"><iframe id="officialAnimeFrame" title="Официальный канал аниме" src="about:blank" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+</div>
 <div id="museAsiaPlayer" style="display:none;margin-top:12px;background:#080b14;border:1px solid #ffffff18;border-radius:14px;padding:10px"><div class="sub" style="margin-bottom:8px">Официальная лента Muse Asia. Воспроизведение выполняется встроенным плеером YouTube; доступность зависит от региона и настроек конкретного видео.</div><div style="position:relative;width:100%;aspect-ratio:16/9"><iframe id="museAsiaFrame" title="Muse Asia — официальный видеоканал" src="about:blank" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:10px" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div></div>
 <button id="youtubeEmbedBtn" type="button" class="watch-link" style="display:none;border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
 <div id="youtubeSearchBox" style="display:none;margin-top:12px;padding:12px;background:#ffffff09;border:1px solid #ffffff18;border-radius:12px">
@@ -166,6 +172,13 @@ async function showDetails(item,kind){
  document.getElementById('archiveResults').innerHTML='';
  document.getElementById('peerTubeResults').innerHTML='';
  const museBtn=document.getElementById('museAsiaBtn');
+ const tmsBtn=document.getElementById('tmsAnimeBtn');
+ const itsBtn=document.getElementById('itsAnimeBtn');
+ const officialBox=document.getElementById('officialAnimePlayer');
+ tmsBtn.style.display=kind==='anime'?'inline-block':'none';
+ itsBtn.style.display=kind==='anime'?'inline-block':'none';
+ officialBox.style.display='none';
+ document.getElementById('officialAnimeFrame').src='about:blank';
  const museBox=document.getElementById('museAsiaPlayer');
  museBtn.style.display=kind==='anime'?'inline-block':'none';
  museBox.style.display='none';
@@ -490,6 +503,20 @@ document.getElementById('youtubeSearchBtn').addEventListener('click',function(){
  searchYouTubeVideos((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent);
 });
 
+function openOfficialAnimeChannel(title,playlistId){
+ const box=document.getElementById('officialAnimePlayer');
+ const frame=document.getElementById('officialAnimeFrame');
+ document.getElementById('officialAnimeTitle').textContent=title+' — официальный плейлист YouTube. Некоторые видео могут быть недоступны для встраивания или в вашем регионе.';
+ frame.src='https://www.youtube-nocookie.com/embed/videoseries?list='+encodeURIComponent(playlistId);
+ box.style.display='block';
+ box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+document.getElementById('tmsAnimeBtn').addEventListener('click',function(){
+ openOfficialAnimeChannel('Anime! on TMS','UUzGf0DdUJVrsbcWL3e_tK1Q');
+});
+document.getElementById('itsAnimeBtn').addEventListener('click',function(){
+ openOfficialAnimeChannel("It's Anime powered by REMOW",'UUsj_CYajUSQ2ca8bYCMan9g');
+});
 document.getElementById('museAsiaBtn').addEventListener('click',function(){
  const box=document.getElementById('museAsiaPlayer');
  const frame=document.getElementById('museAsiaFrame');
