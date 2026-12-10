@@ -18,7 +18,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 </style>
 </head>
 <body>
-<header><div class="logo">LUX<span>VERSE</span></div><div class="pill">КИНОТЕАТР · BETA</div></header>
+<header><div class="logo">LUX<span>VERSE</span></div><div style="display:flex;align-items:center;gap:8px"><div class="pill">КИНОТЕАТР · BETA</div><button id="adminOpen" type="button" style="padding:9px 12px;font-size:13px">⚙ Админ-панель</button></div></header>
 <main>
 <section class="hero"><div class="eyebrow">ТВОЯ ВСЕЛЕННАЯ ИСТОРИЙ</div><h1>Смотри. Чувствуй.<br>Погружайся.</h1><p>Каталог и собственный интерфейс просмотра LUXVERSE. Открывается как Mini App внутри Telegram.</p></section>
 <div class="search"><input id="search" placeholder="Найти фильм или сериал…" autocomplete="off"><button id="searchBtn">Найти</button></div>
@@ -27,26 +27,27 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <video id="video" controls playsinline preload="metadata"></video>
 <p class="player-note">Плеер воспроизводит видео по прямой ссылке, на которую у тебя есть права. Каталог пока демонстрационный — источники контента и подключение к боту добавим отдельно.</p>
 </section>
+<section id="adminPanel" style="display:none;margin:0 0 24px;background:#131727;border:1px solid #8b5cf655;border-radius:16px;padding:16px">
+<div class="player-head"><div><h2 style="margin:0">⚙ Админ-панель LUXVERSE</h2><div class="sub">Управление каталогом</div></div><button id="adminClose" type="button">Закрыть</button></div>
+<div class="empty" style="margin:12px 0">Это предварительный макет. Добавление и изменение контента включим после настройки защищённого входа администратора и серверной базы данных.</div>
+<div style="display:grid;gap:10px">
+<label class="sub">Название</label><input disabled placeholder="Название фильма / сериала / аниме" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit">
+<label class="sub">Тип контента</label><select disabled style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit"><option>Фильм</option><option>Сериал</option><option>Аниме</option></select>
+<label class="sub">Описание</label><textarea disabled placeholder="Краткое описание" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit"></textarea>
+<button type="button" disabled style="opacity:.45">＋ Добавить в каталог</button>
+</div></section>
 <h2 class="section-title">Каталог</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
 <button id="demoPlay" style="margin:0 0 16px">▶ Проверить видеоплеер</button>
 <div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Загружаем каталог…</div></div>
-<section style="margin-top:30px">
-<h2 class="section-title">Мои видео</h2>
-<p class="sub">Добавляй видеофайлы или прямые ссылки, на которые у тебя есть права. Записи сохраняются только в этом браузере на этом устройстве.</p>
-<form id="videoForm" style="display:grid;gap:10px;background:#131727;padding:14px;border-radius:16px">
-<input id="customTitle" required maxlength="80" placeholder="Название видео" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit">
-<input id="customUrl" required type="url" placeholder="Прямая HTTPS-ссылка на видео (.mp4)" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit">
-<input id="customPoster" type="url" placeholder="Ссылка на постер (необязательно)" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit">
-<textarea id="customDesc" maxlength="240" placeholder="Описание (необязательно)" style="background:#090b14;border:1px solid #2b3048;border-radius:12px;padding:13px;color:white;font:inherit;min-height:75px"></textarea>
-<button type="submit">＋ Добавить в мои видео</button>
-</form>
-<div class="catalog" id="myVideos" style="margin-top:14px"></div>
-</section>
+
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
 <script>
 
+const adminPanel=document.getElementById('adminPanel');
+document.getElementById('adminOpen').onclick=()=>{adminPanel.style.display='block';adminPanel.scrollIntoView({behavior:'smooth',block:'start'});};
+document.getElementById('adminClose').onclick=()=>{adminPanel.style.display='none';};
 const video=document.getElementById('video'), player=document.getElementById('player');
 const catalog=document.getElementById('catalog');
 let currentKind='anime';
@@ -81,36 +82,7 @@ document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAt
 document.getElementById('demoPlay').onclick=async()=>{playTitle('Тестовое видео — цветы','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4');document.querySelector('.player-note').textContent='Тестовый ролик MDN, лицензия CC0. Если воспроизведение не началось автоматически, нажми ▶ на самом видео.';try{await video.play()}catch(e){document.querySelector('.player-note').textContent='Нажми ▶ внутри плеера. Если снова не запускается, сообщи об этом.';}};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
-const videoForm=document.getElementById('videoForm');
-const myVideos=document.getElementById('myVideos');
-function getSavedVideos(){try{return JSON.parse(localStorage.getItem('luxverse_my_videos')||'[]')}catch(e){return []}}
-function drawSavedVideos(){
- const saved=getSavedVideos();myVideos.innerHTML='';
- if(!saved.length){myVideos.innerHTML='<div class="empty" style="grid-column:1/-1">Пока нет добавленных видео.</div>';return}
- saved.forEach(function(item,index){
-  const card=document.createElement('article');card.className='tile';
-  const poster=document.createElement('div');poster.className='poster';
-  if(item.poster){const img=document.createElement('img');img.src=item.poster;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover';poster.appendChild(img)}else{poster.textContent='▶'}
-  const title=document.createElement('h3');title.textContent=item.title;
-  const desc=document.createElement('p');desc.textContent=item.description||'Моё видео';
-  card.append(poster,title,desc);
-  card.onclick=function(){playTitle(item.title,item.url);document.querySelector('.player-note').textContent='Если видео не запускается, проверь прямую ссылку и формат файла. Для потокового воспроизведения подойдут совместимые с браузером MP4/H.264 ссылки.'};
-  myVideos.appendChild(card);
- });
-}
-videoForm.addEventListener('submit',function(e){
- e.preventDefault();
- const title=document.getElementById('customTitle').value.trim();
- const url=document.getElementById('customUrl').value.trim();
- const poster=document.getElementById('customPoster').value.trim();
- const description=document.getElementById('customDesc').value.trim();
- try{
-  const parsed=new URL(url);
-  if(parsed.protocol!=='https:')throw new Error('Для видео нужна HTTPS-ссылка.');
-  if(poster&&new URL(poster).protocol!=='https:')throw new Error('Постер должен иметь HTTPS-ссылку.');
-  const saved=getSavedVideos();saved.unshift({title,url,poster,description});
-  localStorage.setItem('luxverse_my_videos',JSON.stringify(saved));
-  videoForm.reset();drawSavedVideos();
+
   alert('Видео добавлено в этот браузер.');
  }catch(err){alert(err.message||'Не удалось сохранить видео.');}
 });
