@@ -38,7 +38,6 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 </div></section>
 <h2 class="section-title">Каталог</h2>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
-<button id="demoPlay" style="margin:0 0 16px">▶ Проверить видеоплеер</button>
 <div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Загружаем каталог…</div></div>
 
 <footer>© LUXVERSE · Собственный проект</footer>
@@ -79,14 +78,9 @@ document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){
 loadAnime();
 function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
-document.getElementById('demoPlay').onclick=async()=>{playTitle('Тестовое видео — цветы','https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4');document.querySelector('.player-note').textContent='Тестовый ролик MDN, лицензия CC0. Если воспроизведение не началось автоматически, нажми ▶ на самом видео.';try{await video.play()}catch(e){document.querySelector('.player-note').textContent='Нажми ▶ внутри плеера. Если снова не запускается, сообщи об этом.';}};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
-  alert('Видео добавлено в этот браузер.');
- }catch(err){alert(err.message||'Не удалось сохранить видео.');}
-});
-drawSavedVideos();
 
 </script>
 </body>
