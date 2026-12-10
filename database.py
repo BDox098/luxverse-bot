@@ -13,7 +13,6 @@ async def init_db():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-
         await db.execute("""
             CREATE TABLE IF NOT EXISTS favorites (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -23,7 +22,6 @@ async def init_db():
                 UNIQUE(telegram_id, anime_id)
             )
         """)
-
         await db.execute("""
             CREATE TABLE IF NOT EXISTS watch_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +31,6 @@ async def init_db():
                 watched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """)
-
         await db.execute("""
             CREATE TABLE IF NOT EXISTS ratings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,7 +40,6 @@ async def init_db():
                 UNIQUE(telegram_id, anime_id)
             )
         """)
-
         await db.commit()
 
 
@@ -59,3 +55,28 @@ async def save_user(telegram_id: int, username: str | None):
             (telegram_id, username)
         )
         await db.commit()
+
+
+async def add_favorite(telegram_id: int, anime_id: int, title: str):
+    async with aiosqlite.connect(DB_NAME) as db:
+        await db.execute(
+            """
+            INSERT OR IGNORE INTO favorites (telegram_id, anime_id, title)
+            VALUES (?, ?, ?)
+            """,
+            (telegram_id, anime_id, title)
+        )
+        await db.commit()
+
+
+async def get_favorites(telegram_id: int):
+    async with aiosqlite.connect(DB_NAME) as db:
+        cursor = await db.execute(
+            """
+            SELECT anime_id, title FROM favorites
+            WHERE telegram_id = ?
+            ORDER BY id DESC
+            """,
+            (telegram_id,)
+        )
+        return await cursor.fetchall()
