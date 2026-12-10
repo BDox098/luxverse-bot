@@ -28,16 +28,44 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <p class="player-note">Плеер воспроизводит видео по прямой ссылке, на которую у тебя есть права. Каталог пока демонстрационный — источники контента и подключение к боту добавим отдельно.</p>
 </section>
 <h2 class="section-title">Каталог</h2>
-<div class="catalog" id="catalog">
-<div class="empty" style="grid-column:1/-1">Каталог подключим следующим этапом. Здесь появятся фильмы и сериалы с кнопкой «Смотреть».</div>
-</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="category active" data-kind="anime">🎌 Аниме</button><button class="category" data-kind="movie">🎬 Фильмы</button></div>
+<div class="catalog" id="catalog"><div class="empty" style="grid-column:1/-1">Загружаем каталог…</div></div>
 <footer>© LUXVERSE · Собственный проект</footer>
 </main>
 <script>
+
 const video=document.getElementById('video'), player=document.getElementById('player');
+const catalog=document.getElementById('catalog');
+let currentKind='anime';
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function render(items,kind){
+ if(!items.length){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Ничего не найдено. Попробуй другой запрос.</div>';return}
+ catalog.innerHTML=items.map(function(x){return '<article class="tile" data-title="'+esc(x.title)+'" data-desc="'+esc(x.description)+'"><div class="poster">'+(x.image?'<img src="'+esc(x.image)+'" alt="" style="width:100%;height:100%;object-fit:cover">':'✦')+'</div><h3>'+esc(x.title)+'</h3><p>'+esc(x.description|| (kind==='anime'?'Аниме':'Фильм'))+'</p></article>'}).join('');
+ catalog.querySelectorAll('.tile').forEach(function(el){el.onclick=function(){
+  document.getElementById('nowTitle').textContent=el.dataset.title;
+  player.classList.add('active');video.pause();video.removeAttribute('src');video.load();
+  document.querySelector('.player-note').textContent=(el.dataset.desc||'')+' Для просмотра пока не подключён видеопоток. Каталог работает; следующим этапом подключим легальный источник видео.';
+  player.scrollIntoView({behavior:'smooth',block:'start'});
+ }});
+}
+async function loadAnime(search){
+ catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Загружаем аниме…</div>';
+ const query='query($search:String){Page(page:1,perPage:24){media(type:ANIME,sort:POPULARITY_DESC,search:$search){id title{romaji english} description(asHtml:false) coverImage{large}}}}';
+ try{const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:query,variables:{search:search||null}})});const data=await res.json();render((data.data.Page.media||[]).map(function(a){return {title:a.title.english||a.title.romaji,description:(a.description||'Аниме').replace(/<[^>]*>/g,'').slice(0,100),image:a.coverImage.large}}),'anime')}
+ catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось загрузить каталог. Проверь интернет.</div>'}
+}
+async function loadMovies(search){
+ if(!search){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Введи название фильма в поиске выше.</div>';return}
+ catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Ищем фильмы…</div>';
+ try{const u=new URL('https://www.wikidata.org/w/api.php');u.search=new URLSearchParams({action:'wbsearchentities',search:search,language:'ru',uselang:'ru',type:'item',limit:'24',format:'json',origin:'*'});const res=await fetch(u);const data=await res.json();const items=(data.search||[]).filter(function(x){return /фильм|кинофильм|телефильм/i.test(x.description||'')}).map(function(x){return {title:x.label,description:x.description,image:''}});render(items,'movie')}
+ catch(e){catalog.innerHTML='<div class="empty" style="grid-column:1/-1">Не удалось выполнить поиск фильмов.</div>'}
+}
+function searchCatalog(){const q=document.getElementById('search').value.trim();if(currentKind==='anime')loadAnime(q);else loadMovies(q)}
+document.querySelectorAll('.category').forEach(function(b){b.onclick=function(){document.querySelectorAll('.category').forEach(function(x){x.classList.remove('active')});b.classList.add('active');currentKind=b.dataset.kind;searchCatalog()}});
+loadAnime();
 function playTitle(title,url){document.getElementById('nowTitle').textContent=title;player.classList.add('active');video.src=url;video.load();player.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('closePlayer').onclick=()=>{video.pause();video.removeAttribute('src');video.load();player.classList.remove('active')};
-document.getElementById('searchBtn').onclick=()=>{const q=document.getElementById('search').value.trim();if(q)alert('Поиск «'+q+'» подключим к каталогу Telegram-бота на следующем этапе.')};
+document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 </script>
 </body>
