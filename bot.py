@@ -5,7 +5,7 @@ from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, ContextTypes, filters
 )
-from database import init_db, save_user
+from database import init_db, save_user, add_favorite, get_favorites
 
 keyboard = [
     ["🎌 Аниме", "🎬 Фильмы"],
@@ -47,6 +47,7 @@ query ($id: Int) {
 }
 """
 
+
 async def api_request(query, variables=None):
     async with httpx.AsyncClient(timeout=25) as client:
         response = await client.post(
@@ -58,6 +59,7 @@ async def api_request(query, variables=None):
         if "errors" in result:
             raise RuntimeError(str(result["errors"]))
         return result["data"]
+
 
 async def post_init(application: Application):
     await init_db()
@@ -73,6 +75,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🌌 Добро пожаловать в LUXVERSE!\n\nТвоя вселенная историй.\nВыбирай раздел:",
         reply_markup=menu
     )
+
 
 async def show_anime(update: Update):
     await update.message.reply_text("🔎 Загружаю популярные аниме...")
@@ -101,6 +104,7 @@ async def show_anime(update: Update):
             reply_markup=menu
         )
 
+
 async def show_anime_card(query, anime_id):
     data = await api_request(DETAIL_QUERY, {"id": anime_id})
     anime = data["Media"]
@@ -112,7 +116,7 @@ async def show_anime_card(query, anime_id):
     description = anime["description"] or "Описание пока отсутствует."
     description = description.replace("<br>", "\n").replace("<i>", "").replace("</i>", "")
 
-    text = (
+    caption = (
         f"🌌 {title}\n\n"
         f"⭐ Рейтинг: {score / 10 if score else 'Нет оценки'}/10\n"
         f"🎞 Эпизодов: {episodes}\n"
@@ -120,12 +124,16 @@ async def show_anime_card(query, anime_id):
         f"📖 Описание:\n{description}"
     )
 
-    buttons = [[InlineKeyboardButton("🌐 Страница тайтла", url=anime["siteUrl"])]]
+    buttons = [
+        [InlineKeyboardButton("⭐ Добавить в избранное", callback_data=f"favorite_{anime_id}")],
+        [InlineKeyboardButton("🌐 Страница тайтла", url=anime["siteUrl"])]
+    ]
     await query.message.reply_photo(
         photo=anime["coverImage"]["large"],
-        caption=text,
+        caption=caption,
         reply_markup=InlineKeyboardMarkup(buttons)
     )
+
 
 async def anime_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -136,6 +144,37 @@ async def anime_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception as error:
         print("Ошибка карточки:", repr(error))
         await query.message.reply_text("Не удалось открыть карточку. Попробуй позже.")
+
+
+async def favorite_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    anime_id = int(query.data.replace("favorite_", ""))
+    try:
+        data = await api_request(DETAIL_QUERY, {"id": anime_id})
+        anime = data["Media"]
+        title = anime["title"]["english"] or anime["title"]["romaji"]
+        await add_favorite(query.from_user.id, anime_id, title)
+        await query.message.reply_text(f"⭐ «{title}» добавлено в твоё избранное!")
+    except Exception as error:
+        print("Ошибка добавления в избранное:", repr(error))
+        await query.message.reply_text("Не удалось добавить тайтл. Попробуй позже.")
+
+
+async def show_favorites(update: Update):
+    user = update.effective_user
+    favorites = await get_favorites(user.id) if user else []
+    if not favorites:
+        await update.message.reply_text(
+            "⭐ Пока в избранном ничего нет. Открой карточку аниме и нажми «Добавить в избранное».",
+            reply_markup=menu
+        )
+        return
+
+    lines = ["⭐ ТВОЁ ИЗБРАННОЕ:\n"]
+    for index, (anime_id, title) in enumerate(favorites, start=1):
+        lines.append(f"{index}. {title} (ID: {anime_id})")
+    await update.message.reply_text("\n".join(lines), reply_markup=menu)
 
 
 async def search_anime(update: Update, search_text: str):
@@ -167,7 +206,6 @@ async def search_anime(update: Update, search_text: str):
             return
 
         buttons = []
-
         for anime in results:
             title = anime["title"]["english"] or anime["title"]["romaji"]
             buttons.append([
@@ -181,7 +219,6 @@ async def search_anime(update: Update, search_text: str):
             f"🔎 Результаты поиска: {search_text}",
             reply_markup=InlineKeyboardMarkup(buttons)
         )
-
     except Exception as error:
         print("Ошибка поиска:", repr(error))
         await update.message.reply_text(
@@ -202,7 +239,6 @@ async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
             context.user_data["waiting_for_anime_search"] = False
             await search_anime(update, section)
             return
-
         context.user_data["waiting_for_anime_search"] = False
 
     if section == "🎌 Аниме":
@@ -217,15 +253,17 @@ async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
+    if section == "⭐ Моя библиотека":
+        await show_favorites(update)
+        return
+
     messages = {
         "🎬 Фильмы": "🎬 Раздел фильмов скоро появится!",
         "📺 Сериалы": "📺 Раздел сериалов скоро появится!",
         "📚 Манга": "📚 Раздел манги скоро появится!",
         "📖 Книги": "📖 Раздел книг скоро появится!",
-        "⭐ Моя библиотека": "⭐ Здесь будет твоя личная библиотека!",
         "👤 Профиль": "👤 Здесь будет твой профиль!",
     }
-
     await update.message.reply_text(
         messages.get(section, "Выбери раздел с помощью кнопок меню."),
         reply_markup=menu
@@ -241,10 +279,12 @@ def main():
     app = Application.builder().token(token).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(anime_callback, pattern=r"^anime_"))
+    app.add_handler(CallbackQueryHandler(favorite_callback, pattern=r"^favorite_"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_menu))
 
     print("LUXVERSE запущен!")
     app.run_polling()
+
 
 if __name__ == "__main__":
     main()
