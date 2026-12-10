@@ -283,6 +283,7 @@ function playYouTubeVideo(title,videoId){
  player.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function playPeerTubeVideo(title,embedUrl){
+ const oldYouTube=document.getElementById('youtubeFrame');if(oldYouTube)oldYouTube.remove();
  const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
  video.style.display='none';
  document.getElementById('nowTitle').textContent=title;
@@ -343,6 +344,7 @@ function loadHlsLibrary(){
 }
 let activeHls=null;
 async function playTitle(title,url){
+ const oldYouTube=document.getElementById('youtubeFrame');if(oldYouTube)oldYouTube.remove();
  const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();
  const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
  if(activeHls){activeHls.destroy();activeHls=null;}
