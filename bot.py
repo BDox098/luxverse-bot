@@ -1,4 +1,6 @@
 import os
+import re
+import html
 import httpx
 from telegram import Update, ReplyKeyboardMarkup, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import (
@@ -61,6 +63,26 @@ async def api_request(query, variables=None):
         return result["data"]
 
 
+async def translate_to_russian(text):
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text or ""))
+    text = re.sub(r"\\s+", " ", text).strip()
+    if not text:
+        return "Описание пока отсутствует."
+
+    translated_parts = []
+    async with httpx.AsyncClient(timeout=30) as client:
+        for start in range(0, len(text), 4000):
+            chunk = text[start:start + 4000]
+            response = await client.get(
+                "https://translate.googleapis.com/translate_a/single",
+                params={"client": "gtx", "sl": "auto", "tl": "ru", "dt": "t", "q": chunk}
+            )
+            response.raise_for_status()
+            result = response.json()
+            translated_parts.append("".join(part[0] for part in result[0] if part[0]))
+    return "".join(translated_parts)
+
+
 async def post_init(application: Application):
     await init_db()
     print("База данных SQLite готова!")
@@ -114,7 +136,10 @@ async def show_anime_card(query, anime_id):
     episodes = anime["episodes"] or "Неизвестно"
     genres = ", ".join(anime["genres"])
     description = anime["description"] or "Описание пока отсутствует."
-    description = description.replace("<br>", "\n").replace("<i>", "").replace("</i>", "")
+    try:
+        description = await translate_to_russian(description)
+    except Exception as error:
+        print("Ошибка перевода описания:", repr(error))
 
     caption = (
         f"🌌 {title}\n\n"
