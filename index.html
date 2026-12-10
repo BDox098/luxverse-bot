@@ -94,8 +94,7 @@ async function loadAnime(search){
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),20000);
  try{
-  const params=new URLSearchParams({query:query,variables:JSON.stringify({search:search||null})});
-  const res=await fetch('https://graphql.anilist.co?'+params.toString(),{method:'GET',signal:controller.signal});
+  const res=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:query,variables:{search:search||null}}),signal:controller.signal});
   if(!res.ok) throw new Error('HTTP '+res.status);
   const data=await res.json();
   if(data.errors) throw new Error('AniList вернул ошибку запроса');
