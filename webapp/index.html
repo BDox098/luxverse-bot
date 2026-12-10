@@ -333,8 +333,9 @@ document.getElementById('rutubeEmbedBtn').addEventListener('click',function(){
  try{
   const u=new URL(raw.trim());
   if(!['rutube.ru','www.rutube.ru','rutube.com','www.rutube.com'].includes(u.hostname))throw new Error('Нужна ссылка с сайта RUTUBE.');
-  const match=u.pathname.match(/^\\/(?:video|play\\/embed)\\/([a-f0-9-]{20,})\\/?$/i);
-  if(!match)throw new Error('Не удалось распознать ссылку на видео RUTUBE.');
+  const parts=u.pathname.split('/').filter(Boolean);
+  const id=parts[0]==='video'?parts[1]:(parts[0]==='play'&&parts[1]==='embed'?parts[2]:'');
+  if(!id||!/^[a-f0-9-]{20,}$/i.test(id))throw new Error('Не удалось распознать ссылку на видео RUTUBE.');
   playProviderFrame('RUTUBE', 'https://rutube.ru/play/embed/'+match[1], 'rutubeFrame');
  }catch(e){document.getElementById('archiveResults').textContent=e.message||'Некорректная ссылка RUTUBE.';}
 });
