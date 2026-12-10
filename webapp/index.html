@@ -50,6 +50,7 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
 <button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
 <button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
+<button id="youtubeEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
 <div id="archiveResults" style="margin-top:12px"></div>
 </div>
 </div>
@@ -263,6 +264,24 @@ async function searchPeerTubeVideos(title){
   out.textContent='PeerTube временно недоступен: '+String(e.message||'ошибка сети')+'. Попробуй позже.';
  }
 }
+function playYouTubeVideo(title,videoId){
+ const oldPeer=document.getElementById('peerTubeFrame');if(oldPeer)oldPeer.remove();
+ const oldYouTube=document.getElementById('youtubeFrame');if(oldYouTube)oldYouTube.remove();
+ if(activeHls){activeHls.destroy();activeHls=null;}
+ video.pause();video.removeAttribute('src');video.load();video.style.display='none';
+ document.getElementById('nowTitle').textContent=title+' · YouTube';
+ player.classList.add('active');
+ const frame=document.createElement('iframe');
+ frame.id='youtubeFrame';
+ frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(videoId);
+ frame.title=title;
+ frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+ frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.style.cssText='width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000';
+ video.insertAdjacentElement('afterend',frame);
+ player.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function playPeerTubeVideo(title,embedUrl){
  const oldAni=document.getElementById('aniPmFrame');if(oldAni)oldAni.remove();
  video.style.display='none';
@@ -283,6 +302,21 @@ function playPeerTubeVideo(title,embedUrl){
  video.insertAdjacentElement('afterend',frame);
  player.scrollIntoView({behavior:'smooth',block:'start'});
 }
+document.getElementById('youtubeEmbedBtn').addEventListener('click',function(){
+ const raw=prompt('Вставь ссылку на видео YouTube, у которого разрешено встраивание:');
+ if(!raw)return;
+ try{
+  const u=new URL(raw.trim());
+  let id='';
+  if(u.hostname==='youtu.be')id=u.pathname.split('/').filter(Boolean)[0]||'';
+  else if(['youtube.com','www.youtube.com','m.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(u.hostname)){
+   if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
+   else if(/^\/(embed|shorts)\//.test(u.pathname))id=u.pathname.split('/')[2]||'';
+  }
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id))throw new Error('Не удалось распознать ссылку YouTube.');
+  playYouTubeVideo((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent,id);
+ }catch(e){document.getElementById('archiveResults').textContent=e.message||'Нужна обычная ссылка YouTube.';}
+});
 document.getElementById('peerTubeSearchBtn').addEventListener('click',function(){
  searchPeerTubeVideos((activeDetailItem&&activeDetailItem.watchTitle)||document.getElementById('detailTitle').textContent);
 });
@@ -339,7 +373,7 @@ async function playTitle(title,url){
 video.addEventListener('error',function(){
  if(video.error)document.getElementById('nowTitle').textContent='Видео не удалось воспроизвести. Возможно, источник недоступен или формат не поддерживается.';
 });
-document.getElementById('closePlayer').onclick=()=>{video.pause();if(activeHls){activeHls.destroy();activeHls=null;}video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();player.classList.remove('active')};
+document.getElementById('closePlayer').onclick=()=>{video.pause();if(activeHls){activeHls.destroy();activeHls=null;}video.removeAttribute('src');video.load();video.style.display='block';const frame=document.getElementById('peerTubeFrame');if(frame)frame.remove();const ani=document.getElementById('aniPmFrame');if(ani)ani.remove();const yt=document.getElementById('youtubeFrame');if(yt)yt.remove();player.classList.remove('active')};
 document.getElementById('searchBtn').onclick=searchCatalog;
 document.getElementById('search').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
 
