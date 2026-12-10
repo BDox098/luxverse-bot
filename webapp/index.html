@@ -46,23 +46,6 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
 <p class="detail-meta" id="detailMeta"></p>
 <div class="genre-list" id="detailGenres"></div>
 <div class="sub" id="whereToWatch">Просмотр доступных материалов — внутри LUXVERSE.</div>
-<p class="detail-description" id="detailDescription"></p>
-<button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
-<button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
-<button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
-<button id="youtubeEmbedBtn" type="button" class="watch-link" style="display:none;border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
-<div id="youtubeSearchBox" style="display:none;margin-top:12px;padding:12px;background:#ffffff09;border:1px solid #ffffff18;border-radius:12px">
- <div style="font-weight:700;margin-bottom:6px">Автопоиск YouTube</div>
- <div class="sub" style="margin-bottom:8px">Для поиска нужен собственный YouTube Data API key. Используются только результаты, отмеченные YouTube как доступные для встраивания и с лицензией Creative Commons.</div>
- <div style="display:flex;gap:8px;flex-wrap:wrap">
-  <input id="youtubeApiKey" type="password" autocomplete="off" placeholder="Вставь API key" style="flex:1;min-width:180px;background:#090b14;border:1px solid #2b3048;border-radius:10px;padding:11px;color:white;font:inherit">
-  <button id="saveYoutubeKey" type="button">Сохранить ключ</button>
- </div>
- <button id="youtubeSearchBtn" type="button" style="margin-top:9px">⌕ Найти видео автоматически</button>
- <div class="sub" style="margin-top:7px">Создай ключ в Google Cloud, включи YouTube Data API v3 и ограничь ключ HTTP-referrer адресом bdox098.github.io и только этим API. Не публикуй неограниченный ключ.</div>
-</div>
-<button id="vkEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#2875b9,#24538a)">▶ VK Видео</button>
-<button id="rutubeEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#7137c8,#44217d)">▶ RUTUBE</button>
 <div style="margin-top:14px;padding:12px;background:#ffffff09;border:1px solid #ffffff18;border-radius:12px">
  <div style="font-weight:700;margin-bottom:8px">Российские видеосервисы</div>
  <div class="sub" style="margin-bottom:9px">Открой официальный сервис, найди нужное видео и используй кнопку встраивания выше, если площадка разрешает embed.</div>
@@ -82,6 +65,25 @@ footer{text-align:center;color:#737b96;font-size:12px;padding:24px}
  <textarea id="universalEmbedInput" rows="3" placeholder="Вставь ссылку или iframe-код сюда…" style="width:100%;resize:vertical;background:#090b14;border:1px solid #2b3048;border-radius:10px;padding:11px;color:white;font:inherit"></textarea>
  <button id="universalEmbedBtn" type="button" style="margin-top:9px;width:100%">Открыть видео в плеере LUXVERSE</button>
  <div class="sub" style="margin-top:7px">Иви, Кинопоиск и Wink пока доступны как каталоги/ссылки: мы не можем встроить их защищённые плееры без официального разрешения и поддержки embed.</div>
+
+
+<p class="detail-description" id="detailDescription"></p>
+<button class="description-toggle" id="descriptionToggle" type="button" style="display:none">Показать полностью</button>
+<button id="archiveSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin-top:12px">▶ Найти видео для просмотра здесь</button>
+<button id="peerTubeSearchBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#267b56,#176c9a)">🌐 Искать в PeerTube</button>
+<button id="youtubeEmbedBtn" type="button" class="watch-link" style="display:none;border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#b52b42,#7c2638)">▶ Открыть видео YouTube</button>
+<div id="youtubeSearchBox" style="display:none;margin-top:12px;padding:12px;background:#ffffff09;border:1px solid #ffffff18;border-radius:12px">
+ <div style="font-weight:700;margin-bottom:6px">Автопоиск YouTube</div>
+ <div class="sub" style="margin-bottom:8px">Для поиска нужен собственный YouTube Data API key. Используются только результаты, отмеченные YouTube как доступные для встраивания и с лицензией Creative Commons.</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <input id="youtubeApiKey" type="password" autocomplete="off" placeholder="Вставь API key" style="flex:1;min-width:180px;background:#090b14;border:1px solid #2b3048;border-radius:10px;padding:11px;color:white;font:inherit">
+  <button id="saveYoutubeKey" type="button">Сохранить ключ</button>
+ </div>
+ <button id="youtubeSearchBtn" type="button" style="margin-top:9px">⌕ Найти видео автоматически</button>
+ <div class="sub" style="margin-top:7px">Создай ключ в Google Cloud, включи YouTube Data API v3 и ограничь ключ HTTP-referrer адресом bdox098.github.io и только этим API. Не публикуй неограниченный ключ.</div>
+</div>
+<button id="vkEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#2875b9,#24538a)">▶ VK Видео</button>
+<button id="rutubeEmbedBtn" type="button" class="watch-link" style="border:0;cursor:pointer;margin:8px 0 0 6px;background:linear-gradient(135deg,#7137c8,#44217d)">▶ RUTUBE</button>
 </div>
 <div id="archiveResults" style="margin-top:12px"></div>
 </div>
