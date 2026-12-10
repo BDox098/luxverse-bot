@@ -71,11 +71,13 @@ function showDetails(item,kind){
  const poster=document.getElementById('detailPoster');
  if(item.image){poster.src=item.image;poster.style.display='block'}else{poster.removeAttribute('src');poster.style.display='none'}
  document.getElementById('detailTitle').textContent=item.title||'Без названия';
- const formatNames={TV:'Сериал',TV_SHORT:'Короткий сериал',MOVIE:'Фильм',SPECIAL:'Спецвыпуск',OVA:'OVA',ONA:'ONA',MUSIC:'Музыкальное видео'};\n const meta=[kind==='anime'?'Аниме':'Фильм',item.year||'',formatNames[item.format]||'',item.episodes?(item.episodes+' серий'):'',item.score!=null?('Рейтинг: '+(item.score/10).toFixed(1)+'/10'):''].filter(Boolean);
+ const formatNames={TV:'Сериал',TV_SHORT:'Короткий сериал',MOVIE:'Фильм',SPECIAL:'Спецвыпуск',OVA:'OVA',ONA:'ONA',MUSIC:'Музыкальное видео'};
+ const meta=[kind==='anime'?'Аниме':'Фильм',item.year||'',formatNames[item.format]||'',item.episodes?(item.episodes+' серий'):'',item.score!=null?('Рейтинг: '+(item.score/10).toFixed(1)+'/10'):''].filter(Boolean);
  document.getElementById('detailMeta').textContent=meta.join(' · ') || 'Дополнительные данные не указаны';
  const genres=document.getElementById('detailGenres');
  genres.innerHTML=(item.genres&&item.genres.length)?item.genres.map(function(g){return '<span class="genre">'+esc(g)+'</span>'}).join(''):'<span class="sub">Жанры не указаны в источнике</span>';
- const description=item.description||'';\n document.getElementById('detailDescription').textContent=description&&/[А-Яа-яЁё]/.test(description)?description:'Описание на русском пока недоступно.';
+ const description=item.description||'';
+ document.getElementById('detailDescription').textContent=description&&/[А-Яа-яЁё]/.test(description)?description:'Описание на русском пока недоступно.';
  panel.classList.add('active');
  panel.scrollIntoView({behavior:'smooth',block:'start'});
 }
