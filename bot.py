@@ -7,7 +7,7 @@ from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, ContextTypes, filters
 )
-from database import init_db, save_user, add_favorite, get_favorites
+from database import init_db, save_user, add_favorite, get_favorites, add_movie_favorite, get_movie_favorites
 
 keyboard = [
     ["🎌 Аниме", "🎬 Фильмы"],
@@ -81,6 +81,115 @@ async def translate_to_russian(text):
             result = response.json()
             translated_parts.append("".join(part[0] for part in result[0] if part[0]))
     return "".join(translated_parts)
+
+
+TMDB_IMAGE = "https://image.tmdb.org/t/p/w500"
+TMDB_GENRES = {
+    28: "Боевик", 12: "Приключения", 16: "Мультфильм", 35: "Комедия",
+    80: "Криминал", 99: "Документальный", 18: "Драма", 10751: "Семейный",
+    14: "Фэнтези", 36: "История", 27: "Ужасы", 10402: "Музыка",
+    9648: "Детектив", 10749: "Мелодрама", 878: "Фантастика",
+    10770: "Телефильм", 53: "Триллер", 10752: "Военный", 37: "Вестерн"
+}
+
+
+async def tmdb_request(path, params=None):
+    api_key = os.getenv("TMDB_API_KEY")
+    if not api_key:
+        raise RuntimeError("Не задан TMDB_API_KEY")
+    request_params = {"api_key": api_key, "language": "ru-RU"}
+    request_params.update(params or {})
+    async with httpx.AsyncClient(timeout=25) as client:
+        response = await client.get(
+            f"https://api.themoviedb.org/3/{path.lstrip('/')}",
+            params=request_params
+        )
+        response.raise_for_status()
+        return response.json()
+
+
+async def show_movies(update: Update):
+    await update.message.reply_text("🎬 Загружаю популярные фильмы...")
+    try:
+        data = await tmdb_request("movie/popular", {"page": 1})
+        movies = data.get("results", [])
+        buttons = []
+        for movie in movies[:8]:
+            title = movie.get("title") or movie.get("original_title") or "Без названия"
+            buttons.append([InlineKeyboardButton(
+                f"🎬 {title[:45]}",
+                callback_data=f"movie_{movie['id']}"
+            )])
+        if not buttons:
+            await update.message.reply_text("Пока не удалось найти фильмы.", reply_markup=menu)
+            return
+        await update.message.reply_text(
+            "🎬 ПОПУЛЯРНЫЕ ФИЛЬМЫ\n\nВыбери фильм, чтобы открыть карточку:",
+            reply_markup=InlineKeyboardMarkup(buttons)
+        )
+    except Exception as error:
+        print("Ошибка TMDB:", repr(error))
+        message = "Для каталога фильмов ещё не подключён API-ключ TMDB." if "TMDB_API_KEY" in str(error) else "Не удалось загрузить фильмы. Попробуй позже."
+        await update.message.reply_text(message, reply_markup=menu)
+
+
+async def show_movie_card(query, movie_id):
+    movie = await tmdb_request(f"movie/{movie_id}")
+    title = movie.get("title") or movie.get("original_title") or "Без названия"
+    score = movie.get("vote_average")
+    runtime = movie.get("runtime")
+    genres = ", ".join(
+        TMDB_GENRES.get(item.get("id"), item.get("name", ""))
+        for item in movie.get("genres", [])
+    ) or "Не указаны"
+    description = movie.get("overview") or "Описание пока отсутствует."
+    try:
+        description = await translate_to_russian(description)
+    except Exception as error:
+        print("Ошибка перевода описания фильма:", repr(error))
+    description = description[:650] + ("…" if len(description) > 650 else "")
+    caption = f"🎬 {title}\n\n"
+    caption += f"⭐ Рейтинг: {score:.1f}/10" if score is not None else "⭐ Рейтинг: нет оценки"
+    caption += f"\n⏱ Длительность: {runtime} мин." if runtime else "\n⏱ Длительность: неизвестна"
+    caption += f"\n🏷 Жанры: {genres}\n\n📖 Описание:\n{description}"
+    buttons = [
+        [InlineKeyboardButton("⭐ Добавить в избранное", callback_data=f"moviefav_{movie_id}")],
+        [InlineKeyboardButton("🌐 Страница фильма", url=f"https://www.themoviedb.org/movie/{movie_id}")]
+    ]
+    poster = movie.get("poster_path")
+    if poster:
+        await query.message.reply_photo(
+            photo=f"{TMDB_IMAGE}{poster}",
+            caption=caption[:1024],
+            reply_markup=InlineKeyboardMarkup(buttons)
+        )
+    else:
+        await query.message.reply_text(caption[:4000], reply_markup=InlineKeyboardMarkup(buttons))
+
+
+async def movie_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    movie_id = int(query.data.replace("movie_", ""))
+    try:
+        await show_movie_card(query, movie_id)
+    except Exception as error:
+        print("Ошибка карточки фильма:", repr(error))
+        await query.message.reply_text("Не удалось открыть карточку фильма. Попробуй позже.")
+
+
+async def movie_favorite_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    movie_id = int(query.data.replace("moviefav_", ""))
+    try:
+        movie = await tmdb_request(f"movie/{movie_id}")
+        title = movie.get("title") or movie.get("original_title") or "Без названия"
+        await add_movie_favorite(query.from_user.id, movie_id, title)
+        await query.message.reply_text(f"⭐ Фильм «{title}» добавлен в избранное!")
+    except Exception as error:
+        print("Ошибка добавления фильма:", repr(error))
+        await query.message.reply_text("Не удалось добавить фильм. Попробуй позже.")
 
 
 async def post_init(application: Application):
@@ -189,7 +298,8 @@ async def favorite_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def show_favorites(update: Update):
     user = update.effective_user
     favorites = await get_favorites(user.id) if user else []
-    if not favorites:
+    movie_favorites = await get_movie_favorites(user.id) if user else []
+    if not favorites and not movie_favorites:
         await update.message.reply_text(
             "⭐ Пока в избранном ничего нет. Открой карточку аниме и нажми «Добавить в избранное».",
             reply_markup=menu
@@ -198,7 +308,9 @@ async def show_favorites(update: Update):
 
     lines = ["⭐ ТВОЁ ИЗБРАННОЕ:\n"]
     for index, (anime_id, title) in enumerate(favorites, start=1):
-        lines.append(f"{index}. {title} (ID: {anime_id})")
+        lines.append(f"{index}. 🎌 {title}")
+    for index, (movie_id, title) in enumerate(movie_favorites, start=len(favorites) + 1):
+        lines.append(f"{index}. 🎬 {title}")
     await update.message.reply_text("\n".join(lines), reply_markup=menu)
 
 
@@ -270,6 +382,10 @@ async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await show_anime(update)
         return
 
+    if section == "🎬 Фильмы":
+        await show_movies(update)
+        return
+
     if section == "🔎 Поиск":
         context.user_data["waiting_for_anime_search"] = True
         await update.message.reply_text(
@@ -283,7 +399,6 @@ async def handle_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     messages = {
-        "🎬 Фильмы": "🎬 Раздел фильмов скоро появится!",
         "📺 Сериалы": "📺 Раздел сериалов скоро появится!",
         "📚 Манга": "📚 Раздел манги скоро появится!",
         "📖 Книги": "📖 Раздел книг скоро появится!",
@@ -304,6 +419,8 @@ def main():
     app = Application.builder().token(token).post_init(post_init).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(anime_callback, pattern=r"^anime_"))
+    app.add_handler(CallbackQueryHandler(movie_callback, pattern=r"^movie_"))
+    app.add_handler(CallbackQueryHandler(movie_favorite_callback, pattern=r"^moviefav_"))
     app.add_handler(CallbackQueryHandler(favorite_callback, pattern=r"^favorite_"))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_menu))
 
