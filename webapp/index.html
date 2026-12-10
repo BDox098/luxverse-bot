@@ -327,13 +327,12 @@ async function playTitle(title,url){
     activeHls.on(Hls.Events.ERROR,function(_event,data){
      if(data.fatal){document.getElementById('nowTitle').textContent='Ошибка потока. Попробуй другой доступный источник.';activeHls.destroy();activeHls=null;}
     });
-   }else if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=source.href;}
+   }else if(video.canPlayType('application/vnd.apple.mpegurl')){video.src=source.href;video.load();}
    else throw new Error('Этот браузер не поддерживает HLS-поток.');
   }catch(err){document.getElementById('nowTitle').textContent=err.message||'Не удалось запустить HLS-поток.';return;}
  }else{
-  video.src=source.href;
+  video.src=source.href;video.load();
  }
- video.load();
  player.scrollIntoView({behavior:'smooth',block:'start'});
  try{await video.play();}catch(_e){/* Пользователь запускает воспроизведение кнопкой видео, если браузер блокирует autoplay. */}
 }
